@@ -31,7 +31,7 @@ public sealed partial class MainWindow
 
             this.DrawCard(
                 UiStrings.Format(UiStrings.Key.HomePartyProgressFormat, this.displayLanguage, averagePercent, partyStatus.Count),
-                () => ImGui.ProgressBar(averagePercent / 100f));
+                () => ImGui.ProgressBar(averagePercent / 100f, new System.Numerics.Vector2(-1, 0)));
 
             var allSpellIds = this.spellDataService.Spells.Keys;
             var missing = this.comparisonService.GetCommonlyMissingSpells(allSpellIds, partyStatus);

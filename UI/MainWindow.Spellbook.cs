@@ -223,6 +223,12 @@ public sealed partial class MainWindow
         // Wie FormatSourceLine, aber der Ort ist klickbar (Duty Finder bzw. Teleport, siehe DrawLocationName).
         foreach (var (monster, location, method) in sources)
         {
+            if (location is null)
+            {
+                ImGui.TextUnformatted(this.FormatSourceLine(monster, location, method));
+                continue;
+            }
+
             var idSuffix = $"Spellbook{spell.Id}_{monster.Id}";
             this.DrawLocationName(location, this.FormatLocation(location), idSuffix);
             ImGui.SameLine(0, ImGui.CalcTextSize(" ").X);

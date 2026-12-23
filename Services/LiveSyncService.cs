@@ -20,6 +20,10 @@ public enum LiveSyncEventKind
     DeleteSucceeded,
     DeleteFailed,
 
+    // Gruppenfinder-Eintrag zurückgenommen (Profil bleibt bestehen, siehe UnpublishOwnProfile).
+    UnpublishSucceeded,
+    UnpublishFailed,
+
     BrowseFailed,
 
     DevTestProfilesPublished,
@@ -78,6 +82,12 @@ public sealed class LiveSyncService : IDisposable
 
     private DateTimeOffset? lastLocalLearnedSpellCheckAt;
     private HashSet<uint>? lastPushedLearnedSpellIds;
+
+    // Frühester Zeitpunkt für die Wiederholung eines gescheiterten Hintergrund-Pushs, 0 = keine geplant.
+    private static readonly TimeSpan PushRetryDelay = TimeSpan.FromMinutes(1);
+    private long pushRetryAtUtcTicks;
+
+    private volatile bool unpublishPending;
 
     private DateTimeOffset? lastPartyPollAt;
     private List<string>? lastKnownBlueMagePartyMemberNames;
@@ -153,6 +163,12 @@ public sealed class LiveSyncService : IDisposable
         if (!this.configuration.LiveSyncEnabled)
             return;
 
+        if (this.unpublishPending && !this.pushInFlight)
+        {
+            this.unpublishPending = false;
+            this.StartPush(PushMode.Unpublish);
+        }
+
         this.TickPushDiff();
         this.TickPartyPoll();
 
@@ -177,11 +193,22 @@ public sealed class LiveSyncService : IDisposable
 
     private void TickPushDiff()
     {
+        // Läuft gerade ein Push oder ist kein Charakter geladen, würde der Diff unten als erledigt
+        // vermerkt, ohne dass er gesendet wurde.
+        if (this.pushInFlight || string.IsNullOrEmpty(this.partyService.GetLocalPlayerName()))
+            return;
+
         var now = DateTimeOffset.UtcNow;
         if (this.lastLocalLearnedSpellCheckAt is { } lastCheck && now - lastCheck < LocalLearnedSpellCheckInterval)
             return;
 
         this.lastLocalLearnedSpellCheckAt = now;
+
+        if (this.IsPushRetryDue(now))
+        {
+            this.CancelPushRetry();
+            this.lastPushedLearnedSpellIds = null;
+        }
 
         var currentLearnedIds = this.localSpellUnlockService.GetLearnedSpellIds();
         if (this.lastPushedLearnedSpellIds is not null && currentLearnedIds.SetEquals(this.lastPushedLearnedSpellIds))
@@ -226,86 +253,157 @@ public sealed class LiveSyncService : IDisposable
             .ToList();
     }
 
-    // markListed steuert AUSSCHLIESSLICH das gesendete visibility-Feld (siehe BuildPushRequestBody):
-    // true nur bei einem expliziten Klick auf "Veröffentlichen"/"Aktualisieren" im Group-Finder-Tab
-    // (siehe MainWindow.GroupFinder.cs), false beim automatischen Hintergrund-Push aus
-    // TickPushDiff (Diff der gelernten Spells) - der soll weiterhin andere Felder aktuell halten,
-    // ohne dabei versehentlich einen nie/nicht mehr veröffentlichten Eintrag sichtbar zu machen.
-    public void PushOwnProfile(bool markListed)
+    // Background: automatischer Push (Diff der gelernten Spells, geänderte Online-Status-Einstellung) -
+    // sendet kein visibility-Feld, der Worker behält die bisherige Sichtbarkeit. Publish: expliziter Klick
+    // auf "Veröffentlichen"/"Aktualisieren" im Group-Finder-Tab. Unpublish: nimmt nur den
+    // Gruppenfinder-Eintrag zurück ("unlisted"), das Live-Sync-Profil bleibt bestehen.
+    private enum PushMode
+    {
+        Background,
+        Publish,
+        Unpublish,
+    }
+
+    public void PushOwnProfile(bool markListed) =>
+        this.StartPush(markListed ? PushMode.Publish : PushMode.Background);
+
+    private void StartPush(PushMode mode)
     {
         if (this.pushInFlight)
             return;
 
         this.pushInFlight = true;
-        _ = this.PushOwnProfileAsync(markListed);
+        _ = this.PushOwnProfileAsync(mode);
     }
 
-    private Task PushOwnProfileAsync(bool markListed) =>
-        this.RunGuardedAsync(
+    private Task PushOwnProfileAsync(PushMode mode)
+    {
+        // Bleibt bei einer Exception (z.B. kein Netz) true, siehe SchedulePushRetry.
+        var shouldRetry = true;
+
+        return this.RunGuardedAsync(
             async () =>
             {
                 var localName = this.partyService.GetLocalPlayerName();
                 var localWorld = this.partyService.GetLocalPlayerWorld();
 
                 if (string.IsNullOrEmpty(localName) || string.IsNullOrEmpty(localWorld))
-                {
                     return;
-                }
 
                 var learnedIds = this.localSpellUnlockService.GetLearnedSpellIds();
-                var bitmaskBase64 = ManualCodeSyncProvider.ToBase64Url(
-                    ManualCodeSyncProvider.EncodeBitmask(this.spellDataService, learnedIds));
-
-                var tokenKey = BuildTokenKey(localName, localWorld);
-                this.configuration.LiveSyncEditTokens.TryGetValue(tokenKey, out var existingToken);
-
-                var requestBody = this.BuildPushRequestBody(bitmaskBase64, existingToken, markListed);
-                var url = BuildProfileUrl(localWorld, localName);
-
-                using var response = await this.httpClient.PutAsJsonAsync(url, requestBody, JsonOptions).ConfigureAwait(false);
-
-                if (!response.IsSuccessStatusCode)
-                {
-                    var detail = DescribeHttpFailure(response.StatusCode, response.ReasonPhrase);
-                    this.log.Warning($"LiveSyncService: Push fehlgeschlagen ({detail}) für \"{localName}@{localWorld}\".");
-
-                    var reason = response.StatusCode == HttpStatusCode.Conflict
-                        ? (await TryReadJsonAsync<PushErrorBody>(response).ConfigureAwait(false))?.Reason
-                        : null;
-                    this.SetPendingResult(ClassifyPushFailure(response.StatusCode, reason), detail);
-                    return;
-                }
-
-                var responseBody = await response.Content.ReadFromJsonAsync<PushResponseBody>(JsonOptions).ConfigureAwait(false);
-                if (!string.IsNullOrEmpty(responseBody?.EditToken))
-                {
-                    this.configuration.LiveSyncEditTokens[tokenKey] = responseBody!.EditToken!;
-                    this.configuration.Save();
-                }
-
-                if (!string.IsNullOrEmpty(responseBody?.DataCenter))
-                {
-                    this.LastKnownOwnProfile = new OwnProfileSnapshot
-                    {
-                        DataCenter = responseBody!.DataCenter!,
-                        VisibleInGroupFinder = responseBody.Visibility == "listed",
-                        AvailabilityTags = ParseAvailabilityTags(responseBody.AvailabilityTags),
-                        Note = responseBody.Note ?? string.Empty,
-                        WantedPlayerCount = responseBody.WantedPlayerCount ?? 0,
-                        DiscordChannelUrl = responseBody.DiscordChannelUrl,
-                        DiscordChannelName = responseBody.DiscordChannelName,
-                    };
-                }
-
-                this.SetPendingResult(LiveSyncEventKind.PushSucceeded, null);
+                shouldRetry = await this.SendProfilePushAsync(localName, localWorld, learnedIds, mode).ConfigureAwait(false);
             },
             () =>
             {
+                // Explizite Klicks nicht automatisch wiederholen - der Nutzer sieht die Fehlermeldung.
+                if (shouldRetry && mode == PushMode.Background)
+                    this.SchedulePushRetry();
+
                 this.pushInFlight = false;
                 this.sharePresencePushInFlight = false;
             },
-            LiveSyncEventKind.PushFailed,
+            mode == PushMode.Unpublish ? LiveSyncEventKind.UnpublishFailed : LiveSyncEventKind.PushFailed,
             "LiveSyncService: unerwarteter Fehler beim Push des eigenen Profils.");
+    }
+
+    // HTTP-Teil von PushOwnProfileAsync, ohne PartyService/LocalSpellUnlockService (testbar). true = der
+    // Push ist vorübergehend gescheitert (Serverfehler, Rate-Limit) und sollte wiederholt werden.
+    private async Task<bool> SendProfilePushAsync(
+        string localName, string localWorld, IReadOnlySet<uint> learnedIds, PushMode mode)
+    {
+        var bitmaskBase64 = ManualCodeSyncProvider.ToBase64Url(
+            ManualCodeSyncProvider.EncodeBitmask(this.spellDataService, learnedIds));
+
+        var tokenKey = BuildTokenKey(localName, localWorld);
+        this.configuration.LiveSyncEditTokens.TryGetValue(tokenKey, out var existingToken);
+
+        var requestBody = mode == PushMode.Unpublish
+            ? this.BuildUnpublishRequestBody(bitmaskBase64, existingToken)
+            : this.BuildPushRequestBody(bitmaskBase64, existingToken, mode == PushMode.Publish);
+        var url = BuildProfileUrl(localWorld, localName);
+
+        using var response = await this.httpClient.PutAsJsonAsync(url, requestBody, JsonOptions).ConfigureAwait(false);
+
+        if (!response.IsSuccessStatusCode)
+        {
+            var detail = DescribeHttpFailure(response.StatusCode, response.ReasonPhrase);
+            this.log.Warning($"LiveSyncService: Push fehlgeschlagen ({detail}) für \"{localName}@{localWorld}\".");
+
+            var reason = response.StatusCode == HttpStatusCode.Conflict
+                ? (await TryReadJsonAsync<PushErrorBody>(response).ConfigureAwait(false))?.Reason
+                : null;
+            var failureKind = ClassifyPushFailure(response.StatusCode, reason);
+            if (mode == PushMode.Unpublish && failureKind == LiveSyncEventKind.PushFailed)
+                failureKind = LiveSyncEventKind.UnpublishFailed;
+
+            this.SetPendingResult(failureKind, detail);
+            return IsTransientFailure(response.StatusCode);
+        }
+
+        this.CancelPushRetry();
+
+        var responseBody = await response.Content.ReadFromJsonAsync<PushResponseBody>(JsonOptions).ConfigureAwait(false);
+        if (!string.IsNullOrEmpty(responseBody?.EditToken))
+        {
+            this.configuration.LiveSyncEditTokens[tokenKey] = responseBody!.EditToken!;
+            this.configuration.Save();
+        }
+
+        if (!string.IsNullOrEmpty(responseBody?.DataCenter))
+        {
+            this.LastKnownOwnProfile = new OwnProfileSnapshot
+            {
+                DataCenter = responseBody!.DataCenter!,
+                VisibleInGroupFinder = responseBody.Visibility == "listed",
+                AvailabilityTags = ParseAvailabilityTags(responseBody.AvailabilityTags),
+                Note = responseBody.Note ?? string.Empty,
+                WantedPlayerCount = responseBody.WantedPlayerCount ?? 0,
+                DiscordChannelUrl = responseBody.DiscordChannelUrl,
+                DiscordChannelName = responseBody.DiscordChannelName,
+            };
+        }
+
+        if (mode == PushMode.Unpublish)
+        {
+            this.ClearPendingGroupFinderFields();
+            this.SetPendingResult(LiveSyncEventKind.UnpublishSucceeded, null);
+        }
+        else
+        {
+            this.SetPendingResult(LiveSyncEventKind.PushSucceeded, null);
+        }
+
+        return false;
+    }
+
+    private static bool IsTransientFailure(HttpStatusCode statusCode) =>
+        (int)statusCode >= 500 || statusCode is HttpStatusCode.TooManyRequests or HttpStatusCode.RequestTimeout;
+
+    // Ohne Wiederholung bliebe ein gescheiterter Hintergrund-Push liegen, bis sich die gelernten Spells
+    // das nächste Mal ändern (siehe lastPushedLearnedSpellIds in TickPushDiff).
+    private void SchedulePushRetry() =>
+        Volatile.Write(ref this.pushRetryAtUtcTicks, (DateTimeOffset.UtcNow + PushRetryDelay).UtcTicks);
+
+    private void CancelPushRetry() => Volatile.Write(ref this.pushRetryAtUtcTicks, 0);
+
+    private bool IsPushRetryDue(DateTimeOffset now)
+    {
+        var retryAt = Volatile.Read(ref this.pushRetryAtUtcTicks);
+        return retryAt != 0 && now.UtcTicks >= retryAt;
+    }
+
+    // Leert die noch nicht gesendeten Formularwerte - sonst würde ein späterer Push die alten Werte des
+    // zurückgenommenen Eintrags wieder mitsenden.
+    private void ClearPendingGroupFinderFields()
+    {
+        this.SetGroupFinderAvailabilityTags(Array.Empty<AvailabilityTag>());
+        this.SetGroupFinderNoteAndWantedPlayerCount(string.Empty, 0);
+        this.SetGroupFinderTargetSpellIds(Array.Empty<uint>());
+    }
+
+    // Gruppenfinder-Eintrag zurücknehmen: unsichtbar + Eintragsfelder leer, gelernte Spells bleiben.
+    private PushRequestBody BuildUnpublishRequestBody(string spellBitmaskBase64, string? editToken) =>
+        new(spellBitmaskBase64, editToken, "unlisted", [], string.Empty, 0, [], this.configuration.SharePresence);
 
     // Aus PushOwnProfileAsync herausgelöst (siehe BLUnion.Tests/LiveSyncServiceTests.cs) - nimmt
     // spellBitmaskBase64/editToken bewusst als Parameter statt sie selbst zu ermitteln, damit diese
@@ -723,23 +821,15 @@ public sealed class LiveSyncService : IDisposable
             return;
 
         this.deleteInFlight = true;
-        _ = this.DeleteOwnProfileAsync(disableLiveSync: true);
+        _ = this.DeleteOwnProfileAsync();
     }
 
-    // Wie DeleteOwnProfile, aber ohne LiveSyncEnabled abzuschalten - für den Löschen-Button im
-    // Group-Finder-Publish-Formular (DrawMyEntrySection), wo der Nutzer im Tab bleiben und nur den
-    // veröffentlichten Eintrag samt lokalem Formular zurücksetzen will, nicht Live Sync als Ganzes
-    // deaktivieren (das bleibt dem Settings-Button/DeleteOwnProfile vorbehalten).
-    public void UnpublishOwnProfile()
-    {
-        if (this.deleteInFlight)
-            return;
+    // Löschen-Button im Group-Finder-Tab: nimmt nur den öffentlichen Eintrag zurück. Das Profil bleibt für
+    // Live-Sync bestehen (Löschen des Profils: nur DeleteOwnProfile, Settings-Button). Läuft über Tick(),
+    // damit der Klick nicht verloren geht, falls gerade ein anderer Push läuft.
+    public void UnpublishOwnProfile() => this.unpublishPending = true;
 
-        this.deleteInFlight = true;
-        _ = this.DeleteOwnProfileAsync(disableLiveSync: false);
-    }
-
-    private Task DeleteOwnProfileAsync(bool disableLiveSync) =>
+    private Task DeleteOwnProfileAsync() =>
         this.RunGuardedAsync(
             async () =>
             {
@@ -789,16 +879,12 @@ public sealed class LiveSyncService : IDisposable
                     };
                 }
 
-                // Auch die noch nicht gesendeten Formularwerte zurücksetzen (beide Pfade) - sonst
-                // würde ein späterer Push (z.B. TickPushDiff nach erneutem Aktivieren von Live Sync)
-                // die alten Werte des gelöschten Eintrags wieder mitsenden. Werte identisch zu dem,
-                // was der Solo-Löschen-Button bisher selbst gesetzt hat.
-                this.SetGroupFinderAvailabilityTags(Array.Empty<AvailabilityTag>());
-                this.SetGroupFinderNoteAndWantedPlayerCount(string.Empty, 0);
-                this.SetGroupFinderTargetSpellIds(Array.Empty<uint>());
+                this.ClearPendingGroupFinderFields();
+                this.CancelPushRetry();
 
-                if (disableLiveSync)
-                    this.configuration.LiveSyncEnabled = false;
+                // Zurückgesetzt, damit ein erneutes Aktivieren von Live-Sync das Profil sofort wieder anlegt.
+                this.configuration.LiveSyncEnabled = false;
+                this.lastPushedLearnedSpellIds = null;
 
                 this.configuration.Save();
 

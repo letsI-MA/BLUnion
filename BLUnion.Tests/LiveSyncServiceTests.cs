@@ -207,6 +207,88 @@ public class LiveSyncServiceTests
         Assert.Equal("listed", GetProperty<string?>(body, "Visibility"));
     }
 
+    // ----- Gruppenfinder-Eintrag zurücknehmen / Push-Wiederholung -----
+
+    private static async Task<bool> InvokeSendProfilePushAsync(LiveSyncService service, string mode)
+    {
+        var modeType = typeof(LiveSyncService).GetNestedType("PushMode", BindingFlags.NonPublic)!;
+        return await (Task<bool>)InvokeInstance(
+            service, "SendProfilePushAsync", "Alice Test", "Gilgamesh", new HashSet<uint>(), Enum.Parse(modeType, mode))!;
+    }
+
+    [Fact]
+    public async Task Unpublish_SetsProfileUnlisted_WithoutDeletingIt()
+    {
+        // Regressionstest: Der Löschen-Button im Gruppenfinder löschte früher das ganze Profil (DELETE),
+        // Live-Sync lud es danach nicht wieder hoch.
+        using var handler = new FakeHttpMessageHandler(_ =>
+            JsonResponse(HttpStatusCode.OK, """{ "dataCenter": "Aether", "visibility": "unlisted" }"""));
+        using var service = CreateService(handler);
+        SetOwnDataCenter(service, "Aether");
+        service.SetGroupFinderNoteAndWantedPlayerCount("alte Notiz", 4);
+
+        Assert.False(await InvokeSendProfilePushAsync(service, "Unpublish"));
+
+        var request = Assert.Single(handler.Requests);
+        Assert.Equal(HttpMethod.Put, request.Method);
+        Assert.Contains("\"visibility\":\"unlisted\"", request.Body);
+        Assert.Contains("\"note\":\"\"", request.Body);
+        Assert.Contains("\"spellBitmaskBase64\":\"", request.Body);
+        Assert.DoesNotContain("alte Notiz", request.Body);
+        Assert.False(service.LastKnownOwnProfile!.VisibleInGroupFinder);
+        Assert.True(service.TryTakePendingResult(out var kind, out _));
+        Assert.Equal(LiveSyncEventKind.UnpublishSucceeded, kind);
+
+        // Auch der nächste Hintergrund-Push darf die alten Eintragsfelder nicht zurückbringen.
+        var nextBody = InvokeInstance(service, "BuildPushRequestBody", "bitmask==", "token", false)!;
+        Assert.Equal(string.Empty, GetProperty<string?>(nextBody, "Note"));
+        Assert.Null(GetProperty<string?>(nextBody, "Visibility"));
+    }
+
+    [Fact]
+    public async Task Unpublish_HttpError_KeepsListedStateAndReportsUnpublishFailed()
+    {
+        using var handler = new FakeHttpMessageHandler(_ => new HttpResponseMessage(HttpStatusCode.InternalServerError));
+        using var service = CreateService(handler);
+        SetOwnDataCenter(service, "Aether");
+
+        await InvokeSendProfilePushAsync(service, "Unpublish");
+
+        Assert.True(service.LastKnownOwnProfile!.VisibleInGroupFinder);
+        Assert.True(service.TryTakePendingResult(out var kind, out _));
+        Assert.Equal(LiveSyncEventKind.UnpublishFailed, kind);
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.InternalServerError, true)]
+    [InlineData(HttpStatusCode.TooManyRequests, true)]
+    [InlineData(HttpStatusCode.Conflict, false)]
+    [InlineData(HttpStatusCode.BadRequest, false)]
+    public async Task BackgroundPush_OnlyTransientFailuresAreRetried(HttpStatusCode statusCode, bool expectedRetry)
+    {
+        using var handler = new FakeHttpMessageHandler(_ => new HttpResponseMessage(statusCode));
+        using var service = CreateService(handler);
+
+        Assert.Equal(expectedRetry, await InvokeSendProfilePushAsync(service, "Background"));
+    }
+
+    [Fact]
+    public async Task PushRetry_IsDueAfterDelay_AndCancelledBySuccessfulPush()
+    {
+        using var handler = new FakeHttpMessageHandler(_ =>
+            JsonResponse(HttpStatusCode.OK, """{ "dataCenter": "Aether", "visibility": "unlisted" }"""));
+        using var service = CreateService(handler);
+        var later = DateTimeOffset.UtcNow.AddMinutes(2);
+
+        Assert.False((bool)InvokeInstance(service, "IsPushRetryDue", later)!);
+        InvokeInstance(service, "SchedulePushRetry");
+        Assert.False((bool)InvokeInstance(service, "IsPushRetryDue", DateTimeOffset.UtcNow)!);
+        Assert.True((bool)InvokeInstance(service, "IsPushRetryDue", later)!);
+
+        await InvokeSendProfilePushAsync(service, "Background");
+        Assert.False((bool)InvokeInstance(service, "IsPushRetryDue", later)!);
+    }
+
     // ----- BuildPutGroupRequestBody (reine Body-Bau-Logik) -----
 
     [Fact]

@@ -96,6 +96,8 @@ public static class UiStrings
         LiveSyncFetchFailed,
         LiveSyncDeleteSucceeded,
         LiveSyncDeleteFailed,
+        GroupFinderUnpublishSucceeded,
+        GroupFinderUnpublishFailed,
         LiveSyncBrowseFailed,
         DevPublishTestProfilesButton,
         DevTestProfilesPublished,
@@ -966,6 +968,20 @@ public static class UiStrings
             [DisplayLanguage.English] = "Live-Sync: failed to delete own profile ({0})",
             [DisplayLanguage.French] = "Synchro en direct : échec de la suppression du profil ({0})",
             [DisplayLanguage.Japanese] = "ライブ同期: 自分のプロフィールの削除に失敗しました ({0})",
+        },
+        [Key.GroupFinderUnpublishSucceeded] = new()
+        {
+            [DisplayLanguage.German] = "Gruppenfinder: Eintrag gelöscht. Dein Live-Sync-Profil bleibt bestehen.",
+            [DisplayLanguage.English] = "Group finder: entry deleted. Your Live-Sync profile is kept.",
+            [DisplayLanguage.French] = "Recherche de groupe : entrée supprimée. Ton profil de synchro en direct est conservé.",
+            [DisplayLanguage.Japanese] = "グループファインダー: 登録を削除しました。ライブ同期のプロフィールはそのまま残ります。",
+        },
+        [Key.GroupFinderUnpublishFailed] = new()
+        {
+            [DisplayLanguage.German] = "Gruppenfinder: Löschen des Eintrags fehlgeschlagen ({0})",
+            [DisplayLanguage.English] = "Group finder: failed to delete entry ({0})",
+            [DisplayLanguage.French] = "Recherche de groupe : échec de la suppression de l'entrée ({0})",
+            [DisplayLanguage.Japanese] = "グループファインダー: 登録の削除に失敗しました ({0})",
         },
         [Key.LiveSyncBrowseFailed] = new()
         {

@@ -154,10 +154,11 @@ public sealed partial class MainWindow
         ImGui.Separator();
         DrawSectionGap();
 
-        // HasEditTokenForLocalCharacter() statt LastKnownOwnProfile != null: derselbe Zustand, den
-        // auch DeleteOwnProfileAsync für "existiert bereits ein Eintrag" nutzt - ein Klick auf den
-        // Button ist dann inhaltlich ein Update (editToken vorhanden), nicht ein Neuanlegen.
-        var soloPublishLabel = this.liveSyncService.HasEditTokenForLocalCharacter()
+        // Entscheidend ist, ob ein ÖFFENTLICHER Eintrag existiert - ein Live-Sync-Profil allein (editToken
+        // vorhanden, aber "unlisted") ist noch kein Gruppenfinder-Eintrag.
+        var hasListedEntry = this.liveSyncService.HasEditTokenForLocalCharacter()
+            && this.liveSyncService.LastKnownOwnProfile is { VisibleInGroupFinder: true };
+        var soloPublishLabel = hasListedEntry
             ? UiStrings.Get(UiStrings.Key.GroupFinderUpdateButton, this.displayLanguage)
             : UiStrings.Get(UiStrings.Key.GroupFinderPublishButton, this.displayLanguage);
 
@@ -167,10 +168,10 @@ public sealed partial class MainWindow
             this.SetSuccessMessage(UiStrings.Get(UiStrings.Key.GroupFinderPublishedMessage, this.displayLanguage));
         }
 
-        if (this.liveSyncService.HasEditTokenForLocalCharacter())
+        if (hasListedEntry)
         {
             ImGui.SameLine();
-            // Die UI-Puffer werden NICHT hier geleert, sondern erst bei DeleteSucceeded (siehe
+            // Die UI-Puffer werden NICHT hier geleert, sondern erst bei UnpublishSucceeded (siehe
             // ResetGroupFinderFormBuffers) - bei einem fehlgeschlagenen Löschen behalten so
             // Formular und Service-Felder ihre Werte.
             if (ImGui.Button(UiStrings.Get(UiStrings.Key.GroupFinderUnpublishButton, this.displayLanguage)))
@@ -195,11 +196,11 @@ public sealed partial class MainWindow
         }
     }
 
-    // Setzt die Solo-Formularpuffer zurück - aufgerufen aus ApplyLiveSyncResult bei DeleteSucceeded
-    // (beide Lösch-Pfade: Solo-Button und Settings-Delete). Läuft im Draw-Thread (siehe Draw() in
+    // Setzt die Solo-Formularpuffer zurück - aufgerufen aus ApplyLiveSyncResult bei
+    // UnpublishSucceeded (Solo-Button) und DeleteSucceeded (Settings-Delete). Läuft im Draw-Thread (siehe Draw() in
     // MainWindow.cs: TryTakePendingResult -> ApplyLiveSyncResult), daher direktes Schreiben der
     // ImGui-Puffer ohne zusätzliches Flag. Das Gegenstück im Service (pending*-Felder) leert
-    // DeleteOwnProfileAsync selbst.
+    // LiveSyncService.ClearPendingGroupFinderFields.
     private void ResetGroupFinderFormBuffers()
     {
         this.groupFinderTags.Clear();

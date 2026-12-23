@@ -605,6 +605,7 @@ public sealed partial class MainWindow : Window, IDisposable
                 or LiveSyncEventKind.PushNameTaken
                 or LiveSyncEventKind.FetchFailed
                 or LiveSyncEventKind.DeleteFailed
+                or LiveSyncEventKind.UnpublishFailed
                 or LiveSyncEventKind.BrowseFailed
                 or LiveSyncEventKind.GroupBrowseFailed
                 or LiveSyncEventKind.DevTestProfilesFailed
@@ -614,6 +615,7 @@ public sealed partial class MainWindow : Window, IDisposable
                 or LiveSyncEventKind.GroupUnpublishFailed => true,
             LiveSyncEventKind.PushSucceeded
                 or LiveSyncEventKind.DeleteSucceeded
+                or LiveSyncEventKind.UnpublishSucceeded
                 or LiveSyncEventKind.DevTestProfilesPublished
                 or LiveSyncEventKind.GroupPublishSucceeded
                 or LiveSyncEventKind.GroupUnpublishSucceeded => false,
@@ -640,6 +642,13 @@ public sealed partial class MainWindow : Window, IDisposable
                 break;
             case LiveSyncEventKind.DeleteFailed:
                 this.SetErrorMessage(UiStrings.Format(UiStrings.Key.LiveSyncDeleteFailed, this.displayLanguage, detail ?? "?"));
+                break;
+            case LiveSyncEventKind.UnpublishSucceeded:
+                this.ResetGroupFinderFormBuffers();
+                this.SetSuccessMessage(UiStrings.Get(UiStrings.Key.GroupFinderUnpublishSucceeded, this.displayLanguage));
+                break;
+            case LiveSyncEventKind.UnpublishFailed:
+                this.SetErrorMessage(UiStrings.Format(UiStrings.Key.GroupFinderUnpublishFailed, this.displayLanguage, detail ?? "?"));
                 break;
             case LiveSyncEventKind.BrowseFailed:
                 this.SetErrorMessage(UiStrings.Format(UiStrings.Key.LiveSyncBrowseFailed, this.displayLanguage, detail ?? "?"));

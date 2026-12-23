@@ -55,8 +55,12 @@ public sealed partial class MainWindow
 
     // Quellzeile "Ort - Monster (Methode)" - überall gleiche Reihenfolge, ohne "Quelle" pro Zeile (eine
     // Überschrift steht höchstens einmal darüber, siehe DrawSourcesHeader).
+    // Quellen ohne Ort (Totems, Maskerade-Fortschritt, Startspell) haben nur einen Platzhalter als Monster -
+    // dort genügt die Methode, statt "unbekannt - Totem (Totem ...)".
     private string FormatSourceLine(Monster monster, Location? location, SourceMethod method) =>
-        UiStrings.Format(
+        location is null
+            ? method.GetDisplayName(this.displayLanguage)
+            : UiStrings.Format(
             UiStrings.Key.TooltipSourceLine, this.displayLanguage, this.FormatLocation(location), this.GetMonsterName(monster), method.GetDisplayName(this.displayLanguage));
 
     private void DrawSourcesHeader() => this.DrawHintText(UiStrings.Get(UiStrings.Key.SourcesHeader, this.displayLanguage));

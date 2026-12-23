@@ -88,7 +88,7 @@ Uniquement si tu utilises la synchro en direct ou la recherche de groupe - sinon
 
 À la première ouverture, le plugin te demande si tu veux utiliser la synchro en direct ou seulement les codes manuels ; tu peux changer ce choix (et le statut en ligne) à tout moment dans les paramètres.
 
-Les profils expirent d'eux-mêmes après 90 jours sans mise à jour, et « Supprimer mon profil » dans les paramètres supprime le tien immédiatement. Les noms ne sont pas vérifiés auprès du jeu ; les abus (par ex. un profil à ton nom qui n'est pas le tien) peuvent être signalés sur le [Discord](https://discord.gg/u38VGpjSJK). Le backend est un Cloudflare Worker, son code se trouve dans [`worker/`](worker/).
+Les profils envoyés par le plugin n'expirent pas pour le moment : ils restent enregistrés jusqu'à ce que tu les supprimes. « Supprimer mon profil » dans les paramètres supprime le tien immédiatement. Les entrées de la recherche de groupe sont retirées après 90 jours sans mise à jour. Les noms ne sont pas vérifiés auprès du jeu ; les abus (par ex. un profil à ton nom qui n'est pas le tien) peuvent être signalés sur le [Discord](https://discord.gg/u38VGpjSJK). Le backend est un Cloudflare Worker, son code se trouve dans [`worker/`](worker/).
 
 ## Installation
 

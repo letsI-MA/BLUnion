@@ -88,7 +88,7 @@ Nur relevant, wenn du Live-Sync oder den Gruppenfinder nutzt - sonst verlässt n
 
 Beim ersten Öffnen fragt das Plugin, ob du Live-Sync oder nur manuelle Codes nutzen möchtest; das (und den Online-Status) kannst du jederzeit in den Settings ändern.
 
-Profile laufen nach 90 Tagen ohne Aktualisierung von selbst ab, und „Mein Profil löschen“ in den Settings entfernt deins sofort. Namen werden nicht mit dem Spiel abgeglichen; Missbrauch (z. B. ein Profil unter deinem Namen, das nicht von dir ist) kannst du auf dem [Discord](https://discord.gg/u38VGpjSJK) melden. Das Backend ist ein Cloudflare Worker, der Code liegt in [`worker/`](worker/).
+Vom Plugin hochgeladene Profile laufen derzeit nicht ab: Sie bleiben gespeichert, bis du sie löschst. „Mein Profil löschen“ in den Settings entfernt deins sofort. Gruppenfinder-Einträge verschwinden nach 90 Tagen ohne Aktualisierung. Namen werden nicht mit dem Spiel abgeglichen; Missbrauch (z. B. ein Profil unter deinem Namen, das nicht von dir ist) kannst du auf dem [Discord](https://discord.gg/u38VGpjSJK) melden. Das Backend ist ein Cloudflare Worker, der Code liegt in [`worker/`](worker/).
 
 ## Installation
 

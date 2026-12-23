@@ -1,7 +1,7 @@
 import { env } from "cloudflare:workers";
 import { createExecutionContext, createScheduledController, waitOnExecutionContext } from "cloudflare:test";
 import { afterEach, describe, expect, it } from "vitest";
-import worker, { backfillKvMetadata } from "../src/index";
+import worker, { backfillKvMetadata, LISTING_MAX_AGE_MS, unlistStaleProfiles } from "../src/index";
 import { setDiscordFetchForTests } from "../src/discordWebhook";
 import {
   browseGroups, browseProfiles, KNOWN_WORLD, KNOWN_WORLD_DATA_CENTER, putGroup, putProfile, uniqueGroupId, uniqueName,
@@ -295,3 +295,48 @@ describe("backfillKvMetadata", () => {
 function readMetadataVisibility(entry: KVNamespaceListKey<unknown> | undefined): unknown {
   return (entry?.metadata as { visibility?: unknown } | undefined)?.visibility;
 }
+
+describe("Speicherdauer", () => {
+  const day = 24 * 3600 * 1000;
+
+  it("stores plugin profiles without expiration, website profiles (ttlHours) with one", async () => {
+    const plugin = uniqueName("OhneAblauf");
+    await putProfile(KNOWN_WORLD, plugin, { spellBitmaskBase64: validBitmaskBase64() });
+    expect((await listedKey(profileKey(KNOWN_WORLD, plugin)))?.expiration).toBeUndefined();
+
+    const website = uniqueName("MitAblauf");
+    await putProfile(KNOWN_WORLD, website, { spellBitmaskBase64: validBitmaskBase64(), ttlHours: 24 });
+    const expiration = (await listedKey(profileKey(KNOWN_WORLD, website)))!.expiration!;
+    expect(Math.abs(expiration - (Date.now() / 1000 + 24 * 3600))).toBeLessThan(60);
+  });
+
+  async function putStored(name: string, ageMs: number, options: KVNamespacePutOptions = {}): Promise<string> {
+    const key = profileKey(KNOWN_WORLD, name);
+    const record = {
+      ...storedProfile(KNOWN_WORLD, KNOWN_WORLD_DATA_CENTER, name, "listed"),
+      note: "alt", updatedAt: new Date(Date.now() - ageMs).toISOString(),
+    };
+    await env.BLUNION_PROFILES.put(key, JSON.stringify(record), {
+      metadata: { visibility: "listed", dataCenter: KNOWN_WORLD_DATA_CENTER.toLowerCase() }, ...options,
+    });
+    return key;
+  }
+
+  it("unlists entries without an update for 90 days but keeps the profile", async () => {
+    const stale = await putStored(uniqueName("Alt"), LISTING_MAX_AGE_MS + day);
+    const fresh = await putStored(uniqueName("Frisch"), LISTING_MAX_AGE_MS - day);
+    const expiring = await putStored(uniqueName("Bestand"), LISTING_MAX_AGE_MS + day, { expirationTtl: 3600 });
+    const before = await env.BLUNION_PROFILES.get<Record<string, unknown>>(stale, "json");
+
+    expect(await unlistStaleProfiles(env)).toBe(1);
+
+    const after = await env.BLUNION_PROFILES.get<Record<string, unknown>>(stale, "json");
+    expect(after).toEqual({ ...before, visibility: "unlisted", note: "" });
+    expect((await listedKey(stale))?.metadata).toMatchObject({ visibility: "unlisted" });
+    expect((await listedKey(stale))?.expiration).toBeUndefined();
+    for (const key of [fresh, expiring])
+      expect(await env.BLUNION_PROFILES.get(key, "json")).toMatchObject({ visibility: "listed" });
+
+    expect(await unlistStaleProfiles(env)).toBe(0);
+  });
+});

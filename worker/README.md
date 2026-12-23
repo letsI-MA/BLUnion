@@ -51,8 +51,10 @@ sind 0-5 Werte aus `morning`/`afternoon`/`evening`/`weekend`/`flexible` (intern 
 Spells, die dieser Solo-Spieler farmen möchte - ein Array aus höchstens 30 bekannten Spell-IDs
 (leeres Array = keine Angabe), exakt dieselbe Regel wie bei Gruppen-Listungen (siehe unten).
 
-Profile laufen automatisch nach 90 Tagen Inaktivität ab (KV `expirationTtl`, wird bei jedem
-Update neu gesetzt) - kein Cron-Job nötig.
+Profile laufen derzeit nicht ab (`PROFILE_TTL_SECONDS = undefined` in `src/index.ts`). Ausnahme:
+Profile der Website (`ttlHours: 24`, siehe unten). Ein Gruppenfinder-
+Eintrag wird 90 Tage nach dem letzten Update vom täglichen Cron auf `unlisted` gesetzt
+(`unlistStaleProfiles`), das Profil bleibt dabei bestehen.
 
 **KV-Metadata:** Jeder `profile:`- und `group:`-Key trägt zusätzlich die KV-Metadata
 `{ "visibility": "listed" | "unlisted", "dataCenter": "<lowercase>" }` (alle Schreibvorgänge laufen
@@ -187,7 +189,7 @@ zusätzlich `N` Einzelprofil-Lookups (`N` = Mitgliederzahl) und verschärft dami
 beschriebene Browse-Skalierungsgrenze zusätzlich - bewusst nicht optimiert, siehe Kommentar bei
 `handleGroupsBrowse` in `src/index.ts`.
 
-Wie bei Einzelprofilen läuft eine Gruppen-Listung nach der Standard-TTL von 90 Tagen automatisch
+Anders als Einzelprofile läuft eine Gruppen-Listung nach 90 Tagen (`GROUP_TTL_SECONDS`) automatisch
 ab (`ttlHours` im `PUT`-Body funktioniert genauso wie beim Einzelprofil-`PUT`, siehe unten). Im
 Unterschied zu Einzelprofilen gibt es für die Gruppen-Listung selbst (Mitgliederliste/Tags/Notiz)
 aber **keinen automatischen Refresh-Trigger** wie den Spell-Diff-Push aus Phase 1 - ohne ein
@@ -198,14 +200,13 @@ gepusht werden und bestehen bleiben.
 Beim allerersten `PUT` für einen Charakter wird ein neuer `editToken` generiert und **einmalig**
 in der Response zurückgegeben (`response.editToken`) - danach existiert er serverseitig nur noch
 als Hash. Wer ihn verliert, kann das Profil nicht mehr bearbeiten/löschen und muss einfach ein
-neues (mit neuem Token) anlegen; das alte läuft nach der jeweils gültigen TTL automatisch ab
-(siehe `ttlHours` unten).
+neues (mit neuem Token) anlegen - für denselben Charakter erst, nachdem das alte per Admin-Route
+gelöscht wurde, denn ohne `ttlHours` läuft es nicht von selbst ab.
 
-`ttlHours` ist ein weiteres optionales `PUT`-Body-Feld (Zahl) - überschreibt die reguläre
-90-Tage-Lebensdauer mit `ttlHours * 3600` Sekunden, geclampt auf 1-2160 Stunden (max. 90 Tage,
-also nie länger als regulär). Fehlt es oder ist es ungültig, gilt unverändert die 90-Tage-Default-
-TTL. Gedacht für `docs/index.html` (die Website setzt hier immer `24`, damit dort veröffentlichte
-Testprofile nicht 90 Tage lang herumliegen) - das Plugin schickt dieses Feld nie mit.
+`ttlHours` ist ein weiteres optionales `PUT`-Body-Feld (Zahl) - begrenzt die
+Lebensdauer auf `ttlHours * 3600` Sekunden, geclampt auf 1-2160 Stunden (max. 90 Tage). Fehlt es
+oder ist es ungültig, gilt der Standard (Profile: kein Ablauf, Gruppen: 90 Tage). Gedacht für `docs/index.html` (die Website setzt hier immer `24`, damit dort veröffentlichte
+Testprofile nicht dauerhaft herumliegen) - das Plugin schickt dieses Feld nie mit.
 
 ## Bekannte Einschränkungen
 

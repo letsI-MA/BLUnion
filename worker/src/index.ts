@@ -115,12 +115,21 @@ export const GROUPS_DISABLED_MESSAGE = "Groups are currently disabled";
 /** Muss mit ManualCodeSyncProvider.BitmaskBytes im Plugin übereinstimmen (16 Byte = 128 Bit). */
 const BITMASK_BYTES = 16;
 
-/** 90 Tage - wird bei jedem Put erneuert, aktive Profile laufen nie ab (siehe README.md). */
-const PROFILE_TTL_SECONDS = 90 * 24 * 3600;
+/** undefined = Profile laufen nicht ab (Stand der Anfangszeit, bewusst so entschieden). Für einen
+ * Ablauf hier wieder Sekunden eintragen - gilt dann je Profil ab dessen nächstem PUT. Die READMEs
+ * (vier Sprachen) nennen die Speicherdauer und müssen dann mitgeändert werden. */
+const PROFILE_TTL_SECONDS: number | undefined = undefined;
+
+/** 90 Tage - wird bei jedem PUT /group erneuert. */
+const GROUP_TTL_SECONDS = 90 * 24 * 3600;
+
+/** So lange bleibt ein Gruppenfinder-Eintrag ohne Aktualisierung öffentlich (siehe
+ * unlistStaleProfiles) - das Profil selbst bleibt danach bestehen. */
+export const LISTING_MAX_AGE_MS = 90 * 24 * 3600 * 1000;
 
 /** Optionales PUT-Override (genutzt von docs/index.html) - geclampt statt mit 400 abgelehnt, da
- * reine Optimierung ohne Sicherheitsrelevanz; TTL_HOURS_MAX = PROFILE_TTL_SECONDS, ein Client kann
- * die reguläre Lebensdauer also nie verlängern, nur verkürzen. */
+ * reine Optimierung ohne Sicherheitsrelevanz; ein Client kann die reguläre Lebensdauer damit nie
+ * verlängern, nur verkürzen. */
 const TTL_HOURS_MIN = 1;
 const TTL_HOURS_MAX = 2160; // 90 Tage * 24 Stunden
 
@@ -431,11 +440,11 @@ interface DiscordBrowseGroup {
   targetSpellIds: number[];
 }
 
-/** Fehlt ttlHours oder ist kein gültiger Zahlenwert, greift PROFILE_TTL_SECONDS; sonst geclampt
+/** Fehlt ttlHours oder ist kein gültiger Zahlenwert, greift defaultTtlSeconds; sonst geclampt
  * auf TTL_HOURS_MIN/MAX. */
-function resolveTtlSeconds(ttlHours: unknown): number {
+function resolveTtlSeconds<T extends number | undefined>(ttlHours: unknown, defaultTtlSeconds: T): number | T {
   if (typeof ttlHours !== "number" || !Number.isFinite(ttlHours))
-    return PROFILE_TTL_SECONDS;
+    return defaultTtlSeconds;
 
   const clampedHours = Math.min(Math.max(ttlHours, TTL_HOURS_MIN), TTL_HOURS_MAX);
   return clampedHours * 3600;
@@ -585,10 +594,13 @@ function isExcludedByKvMetadata(metadata: unknown, normalizedDataCenter: string)
 }
 
 /** EINZIGER Schreibpfad für "profile:"-Keys. KV ersetzt Metadata bei jedem put() - ein put() ohne
- * metadata würde sie also löschen; darum laufen alle Schreibvorgänge hierüber. */
-async function putProfileRecord(env: Env, key: string, record: StoredProfile, ttlSeconds: number): Promise<void> {
+ * metadata würde sie also löschen; darum laufen alle Schreibvorgänge hierüber. ttlSeconds
+ * undefined = kein Ablauf. */
+async function putProfileRecord(
+  env: Env, key: string, record: StoredProfile, ttlSeconds: number | undefined,
+): Promise<void> {
   await env.BLUNION_PROFILES.put(key, JSON.stringify(record), {
-    expirationTtl: ttlSeconds,
+    ...(ttlSeconds !== undefined ? { expirationTtl: ttlSeconds } : {}),
     metadata: browseKvMetadata(record),
   });
 }
@@ -975,14 +987,15 @@ async function handlePut(
     updatedAt: now,
   };
 
-  await putProfileRecord(env, key, record, resolveTtlSeconds(body.ttlHours));
+  const ttlSeconds = resolveTtlSeconds(body.ttlHours, PROFILE_TTL_SECONDS);
+  await putProfileRecord(env, key, record, ttlSeconds);
 
   // Zustimmung zurückgenommen -> Online-Status sofort entfernen (nur dann ein D1-Write).
   if (!sharePresence && existing?.sharePresence)
     await deletePresenceRow(env, record.world, record.characterName);
 
   // Nach dem KV-Put, per waitUntil statt awaited: ein Discord-Ausfall darf die Response nie verzögern.
-  ctx.waitUntil(syncPlayerDiscordCard(env, key, record, resolveTtlSeconds(body.ttlHours)));
+  ctx.waitUntil(syncPlayerDiscordCard(env, key, record, ttlSeconds));
 
   const responseBody: Record<string, unknown> = stripForResponse(env, record);
   if (plaintextEditTokenForResponse)
@@ -1363,7 +1376,7 @@ async function handleGroupPut(env: Env, request: Request, groupId: string, ctx: 
   // Anders als Profile (die bei jedem gelernten Spell erneut gepusht werden) hat eine Gruppe
   // keinen automatischen Refresh - sie läuft nach der TTL ab, wenn niemand erneut PUT aufruft.
   // In einer Variable, weil syncGroupDiscordCard denselben Wert für ihren eigenen Put braucht.
-  const ttlSeconds = resolveTtlSeconds(body.ttlHours);
+  const ttlSeconds = resolveTtlSeconds(body.ttlHours, GROUP_TTL_SECONDS);
   await putGroupRecord(env, key, record, ttlSeconds);
 
   ctx.waitUntil(syncGroupDiscordCard(env, key, record, ttlSeconds));
@@ -1893,7 +1906,7 @@ async function syncGroupDiscordCard(
  * direkten Unit-Test des Regionswechsel-Zweigs, der über die öffentliche Route praktisch nicht
  * herstellbar ist (dataCenter hängt hier am world, das zugleich der KV-Key ist). */
 export async function syncPlayerDiscordCard(
-  env: Env, key: string, stored: StoredProfile, ttlSeconds: number,
+  env: Env, key: string, stored: StoredProfile, ttlSeconds: number | undefined,
 ): Promise<void> {
   const nextCard = await syncDiscordCard(env, {
     existingCard: stored.discordCard,
@@ -2381,6 +2394,48 @@ export async function backfillKvMetadata(
   return result;
 }
 
+/** Obergrenze pro Cron-Lauf für unlistStaleProfiles (KV-Schreibkontingent). */
+const UNLIST_STALE_MAX_PER_RUN = 50;
+
+/** Nimmt Gruppenfinder-Einträge zurück, die LISTING_MAX_AGE_MS nicht aktualisiert wurden (inkl.
+ * Discord-Karte) - Profile laufen nicht mehr ab, ihre Einträge blieben sonst für immer stehen. Das
+ * Profil selbst bleibt samt updatedAt unverändert. Keys mit eigenem Ablauf (Website, Bestand)
+ * verschwinden ohnehin und werden nicht angefasst. Wirft nie, liefert die Anzahl. */
+export async function unlistStaleProfiles(env: Env, nowMs: number = Date.now()): Promise<number> {
+  let unlisted = 0;
+
+  try {
+    let cursor: string | undefined;
+    do {
+      const listResult = await env.BLUNION_PROFILES.list({ prefix: "profile:", cursor });
+
+      for (const listedKey of listResult.keys) {
+        if (listedKey.expiration !== undefined || readBrowseKvMetadata(listedKey.metadata)?.visibility !== "listed")
+          continue;
+
+        const stored = await env.BLUNION_PROFILES.get<StoredProfile>(listedKey.name, "json");
+        if (!stored || stored.visibility !== "listed" || !(nowMs - Date.parse(stored.updatedAt) > LISTING_MAX_AGE_MS))
+          continue;
+
+        const record: StoredProfile = {
+          ...stored, visibility: "unlisted", availabilityTags: [], note: "", wantedPlayerCount: 0, targetSpellIds: [],
+        };
+        await putProfileRecord(env, listedKey.name, record, PROFILE_TTL_SECONDS);
+        await syncPlayerDiscordCard(env, listedKey.name, record, PROFILE_TTL_SECONDS);
+
+        if (++unlisted >= UNLIST_STALE_MAX_PER_RUN)
+          return unlisted;
+      }
+
+      cursor = listResult.list_complete ? undefined : listResult.cursor;
+    } while (cursor);
+  } catch (err) {
+    console.error("Zurücknehmen alter Gruppenfinder-Einträge fehlgeschlagen", err);
+  }
+
+  return unlisted;
+}
+
 /** visibility + dataCenter aus einem gespeicherten Profil/einer Gruppe (gleiche Feldnamen wie die
  * Metadata), null bei unbrauchbarem Wert. */
 function parseBrowseRecord(text: string): BrowseKvMetadata | null {
@@ -2495,7 +2550,8 @@ export default {
    * (bei GROUPS_ENABLED = "false" zusätzlich alle Gruppen-Karten) und trägt schrittweise die
    * KV-Metadata von Bestands-Keys nach (backfillKvMetadata). */
   async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
-    ctx.waitUntil(cleanupOrphanedDiscordCards(env));
+    // Nacheinander: beide ändern den Karten-Index derselben Region.
+    ctx.waitUntil(cleanupOrphanedDiscordCards(env).then(() => unlistStaleProfiles(env)));
     ctx.waitUntil(cleanupPresence(env));
     ctx.waitUntil(backfillKvMetadata(env).then((result) => {
       if (result.updated > 0 || result.skipped > 0 || result.limitReached)

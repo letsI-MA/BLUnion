@@ -86,7 +86,7 @@ Only relevant if you use Live-Sync or the Group Finder - otherwise nothing leave
 
 When you first open the plugin it asks whether you want Live-Sync or manual codes only; you can change that (and the online status) any time in the settings.
 
-Profiles expire on their own after 90 days without an update, and "Delete my profile" in the settings removes yours right away. Names are not verified against the game; misuse (e.g. a profile under your name that isn't yours) can be reported on the [Discord](https://discord.gg/u38VGpjSJK). The backend is a Cloudflare Worker, the code is in [`worker/`](worker/).
+Profiles uploaded by the plugin currently don't expire: they stay stored until you delete them. "Delete my profile" in the settings removes yours right away. Group Finder entries are taken down after 90 days without an update. Names are not verified against the game; misuse (e.g. a profile under your name that isn't yours) can be reported on the [Discord](https://discord.gg/u38VGpjSJK). The backend is a Cloudflare Worker, the code is in [`worker/`](worker/).
 
 ## Installing it
 

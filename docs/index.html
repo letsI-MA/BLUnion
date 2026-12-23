@@ -1522,7 +1522,7 @@ function isValidCharacterName(name) {
 const AVAILABILITY_TAGS = ['morning', 'afternoon', 'evening', 'weekend', 'flexible'];
 
 // TTL, die die Website beim Veröffentlichen IMMER mitschickt (siehe worker/src/index.ts
-// resolveTtlSeconds) - kürzer als die reguläre 90-Tage-Plugin-Lebensdauer, damit von hier aus
+// resolveTtlSeconds) - anders als Plugin-Profile, die nicht ablaufen, damit von hier aus
 // veröffentlichte Profile nicht wochenlang herumliegen, falls sie nie wieder aktualisiert werden.
 const GF_TTL_HOURS = 24;
 

@@ -113,7 +113,7 @@ DISCORD_CHANNEL_NAME_OC = "oceania"
 
 # Täglicher Cron Trigger (Phase 1.5, siehe cleanupOrphanedDiscordCards/scheduled-Handler in
 # src/index.ts) - räumt Discord-Karten von Gruppen auf, deren KV-Eintrag still per expirationTtl
-# abgelaufen ist (siehe PROFILE_TTL_SECONDS-Doc dort), ohne dass vorher DELETE /group/:groupId
+# abgelaufen ist (siehe GROUP_TTL_SECONDS-Doc dort), ohne dass vorher DELETE /group/:groupId
 # aufgerufen wurde. Einmal täglich reicht völlig: das eigentliche stille TTL-Ablaufen selbst kann
 # frühestens nach TTL_HOURS_MIN=1 Stunde passieren, eine für bis zu ~24h sichtbar bleibende
 # verwaiste Karte ist ein akzeptabler Kompromiss gegenüber einem unnötig häufig laufenden Cron

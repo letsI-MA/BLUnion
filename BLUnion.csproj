@@ -30,7 +30,7 @@
   -->
 
   <PropertyGroup>
-    <Version>0.9.3.0</Version>
+    <Version>0.9.4.0</Version>
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>BLUnion</RootNamespace>
     <AssemblyName>BLUnion</AssemblyName>

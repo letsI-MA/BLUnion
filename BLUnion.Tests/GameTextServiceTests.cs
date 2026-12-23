@@ -192,7 +192,7 @@ public class GameTextServiceTests
     [InlineData(DisplayLanguage.German, "Die Große Maskerade Nr. 25")]
     [InlineData(DisplayLanguage.English, "Masked Carnivale #25")]
     [InlineData(DisplayLanguage.French, "La Grande Mascarade n°25")]
-    [InlineData(DisplayLanguage.Japanese, "マスクカーニバル No.25")]
+    [InlineData(DisplayLanguage.Japanese, "マスクカーニバル ステージ25")]
     public void ZoneName_OfMaskedCarnivaleStage_ComesFromTemplate_NotFromJsonText(DisplayLanguage language, string expected)
     {
         var stage = new Location

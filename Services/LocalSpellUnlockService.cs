@@ -13,6 +13,10 @@ public sealed class LocalSpellUnlockService
     private readonly IUnlockState unlockState;
     private readonly IObjectTable objectTable;
 
+    // Die UI ruft GetLearnedSpellIds() pro Frame auf - Hinweis daher nur einmal je Phase ohne Charakter
+    // (z.B. Ladebildschirm, Titelbildschirm) statt in jedem Frame.
+    private bool missingPlayerLogged;
+
     public LocalSpellUnlockService(
         IPluginLog log,
         IDataManager dataManager,
@@ -29,11 +33,18 @@ public sealed class LocalSpellUnlockService
     {
         if (this.objectTable.LocalPlayer is null)
         {
-            this.log.Warning(
-                "LocalSpellUnlockService.GetLearnedSpellIds(): kein LocalPlayer vorhanden " +
-                "(nicht eingeloggt?) - liefere leere Menge.");
+            if (!this.missingPlayerLogged)
+            {
+                this.missingPlayerLogged = true;
+                this.log.Debug(
+                    "LocalSpellUnlockService.GetLearnedSpellIds(): kein LocalPlayer vorhanden " +
+                    "(nicht eingeloggt?) - liefere leere Menge.");
+            }
+
             return new HashSet<uint>();
         }
+
+        this.missingPlayerLogged = false;
 
         var learnedSpellIds = new HashSet<uint>();
         var aozActionSheet = this.dataManager.GetExcelSheet<AozAction>();

@@ -268,7 +268,7 @@ function getRegionChannelName(env: Env, region: Region): string | undefined {
 
 /** Statischer Server-Invite als Fallback (siehe buildDiscordChannelLink) - IMMER klickbar, auch
  * ohne jede Region-Konfiguration. */
-const DISCORD_INVITE_FALLBACK_URL = "https://discord.gg/uGW7kBG67";
+const DISCORD_INVITE_FALLBACK_URL = "https://discord.gg/u38VGpjSJK";
 
 interface DiscordChannelLink {
   url: string;

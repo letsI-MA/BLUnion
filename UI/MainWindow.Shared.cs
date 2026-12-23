@@ -239,7 +239,7 @@ public sealed partial class MainWindow
 
     // Allgemeine Server-Einladung (identisch zu DISCORD_INVITE_FALLBACK_URL im Worker) - für
     // Missbrauchsmeldungen, unabhängig von einem Region-Kanal.
-    private const string DiscordInviteUrl = "https://discord.gg/uGW7kBG67";
+    private const string DiscordInviteUrl = "https://discord.gg/u38VGpjSJK";
 
     // Für die Discord-Kanal-Links bei aktiven Solo-/Gruppen-Veröffentlichungen (siehe
     // DrawMyEntrySection/DrawGroupPublishSection in MainWindow.GroupFinder.cs) - beide sonst

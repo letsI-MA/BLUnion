@@ -72,7 +72,7 @@ For now the Group Finder only has entries for single players - group listings ar
 
 Nothing is public unless you actually publish an entry, and you can delete it at any time.
 
-Character names in the Group Finder are not verified - anyone could publish under someone else's name. If you spot a fake entry or someone is using your name, report it on the [Discord](https://discord.gg/uGW7kBG67) and it will be removed.
+Character names in the Group Finder are not verified - anyone could publish under someone else's name. If you spot a fake entry or someone is using your name, report it on the [Discord](https://discord.gg/u38VGpjSJK) and it will be removed.
 
 ## What gets stored
 
@@ -86,7 +86,7 @@ Only relevant if you use Live-Sync or the Group Finder - otherwise nothing leave
 
 When you first open the plugin it asks whether you want Live-Sync or manual codes only; you can change that (and the online status) any time in the settings.
 
-Profiles expire on their own after 90 days without an update, and "Delete my profile" in the settings removes yours right away. Names are not verified against the game; misuse (e.g. a profile under your name that isn't yours) can be reported on the [Discord](https://discord.gg/uGW7kBG67). The backend is a Cloudflare Worker, the code is in [`worker/`](worker/).
+Profiles expire on their own after 90 days without an update, and "Delete my profile" in the settings removes yours right away. Names are not verified against the game; misuse (e.g. a profile under your name that isn't yours) can be reported on the [Discord](https://discord.gg/u38VGpjSJK). The backend is a Cloudflare Worker, the code is in [`worker/`](worker/).
 
 ## Installing it
 
@@ -108,7 +108,7 @@ Game data lives separately from your own settings, on purpose.
 
 ## Discord integration
 
-There's a community Discord at https://discord.gg/uGW7kBG67.
+There's a community Discord at https://discord.gg/u38VGpjSJK.
 
 Every public Group Finder entry also gets its own card in one of four region channels (North America, Europe, Japan, Oceania). The cards are created, updated, and removed automatically along with the entry itself. There are also two slash commands: `/blunion browse` to check the list from Discord, and `/blunion online` to see who on a data center is online right now (only entries that share their online status). For now Discord is read-only - you can't create entries from there. See [DISCORD_INTEGRATION.md](DISCORD_INTEGRATION.md) for setup/registration/testing.
 

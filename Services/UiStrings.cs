@@ -1631,7 +1631,6 @@ public static class UiStrings
         {
             [DisplayLanguage.German] = "Open World",
             [DisplayLanguage.English] = "Open World",
-            // TODO: Übersetzung prüfen
             [DisplayLanguage.French] = "Monde ouvert",
             [DisplayLanguage.Japanese] = "フィールド",
         },
@@ -1646,9 +1645,7 @@ public static class UiStrings
         {
             [DisplayLanguage.German] = "Dungeon-Trash",
             [DisplayLanguage.English] = "Dungeon trash",
-            // TODO: Übersetzung prüfen
             [DisplayLanguage.French] = "Monstres de donjon",
-            // TODO: Übersetzung prüfen
             [DisplayLanguage.Japanese] = "ダンジョンの雑魚",
         },
         [Key.SourceMethodMaskedCarnivale] = new()
@@ -1662,27 +1659,21 @@ public static class UiStrings
         {
             [DisplayLanguage.German] = "Totem",
             [DisplayLanguage.English] = "Totem",
-            // TODO: Übersetzung prüfen
             [DisplayLanguage.French] = "Totem",
-            // TODO: Übersetzung prüfen
             [DisplayLanguage.Japanese] = "トーテム",
         },
         [Key.SourceMethodTotemSpellCount] = new()
         {
             [DisplayLanguage.German] = "Totem (nach Spell-Anzahl)",
             [DisplayLanguage.English] = "Totem (by spell count)",
-            // TODO: Übersetzung prüfen
             [DisplayLanguage.French] = "Totem (selon le nombre de sorts)",
-            // TODO: Übersetzung prüfen
             [DisplayLanguage.Japanese] = "トーテム(習得数に応じて)",
         },
         [Key.SourceMethodTotemLevel] = new()
         {
             [DisplayLanguage.German] = "Totem (nach Level)",
             [DisplayLanguage.English] = "Totem (by level)",
-            // TODO: Übersetzung prüfen
             [DisplayLanguage.French] = "Totem (selon le niveau)",
-            // TODO: Übersetzung prüfen
             [DisplayLanguage.Japanese] = "トーテム(レベルに応じて)",
         },
         [Key.SourceMethodMaskedCarnivaleProgress] = new()
@@ -1700,8 +1691,7 @@ public static class UiStrings
             [DisplayLanguage.German] = "Die Große Maskerade Nr. {0}",
             [DisplayLanguage.English] = "Masked Carnivale #{0}",
             [DisplayLanguage.French] = "La Grande Mascarade n°{0}",
-            // TODO: Übersetzung prüfen (Nummern-Schreibweise im japanischen Client)
-            [DisplayLanguage.Japanese] = "マスクカーニバル No.{0}",
+            [DisplayLanguage.Japanese] = "マスクカーニバル ステージ{0}",
         },
         [Key.SourceMethodStartingSpell] = new()
         {

@@ -74,7 +74,7 @@ Im Moment enthält der Gruppenfinder nur Einträge einzelner Spieler - Gruppenei
 
 Öffentlich ist nur, was du selbst veröffentlichst, und du kannst deinen Eintrag jederzeit löschen.
 
-Charakternamen im Gruppenfinder werden nicht überprüft - theoretisch könnte jemand unter fremdem Namen veröffentlichen. Wenn dir ein gefälschter Eintrag auffällt oder jemand deinen Namen verwendet, melde es auf dem [Discord](https://discord.gg/uGW7kBG67), dann wird er entfernt.
+Charakternamen im Gruppenfinder werden nicht überprüft - theoretisch könnte jemand unter fremdem Namen veröffentlichen. Wenn dir ein gefälschter Eintrag auffällt oder jemand deinen Namen verwendet, melde es auf dem [Discord](https://discord.gg/u38VGpjSJK), dann wird er entfernt.
 
 ## Was gespeichert wird
 
@@ -88,7 +88,7 @@ Nur relevant, wenn du Live-Sync oder den Gruppenfinder nutzt - sonst verlässt n
 
 Beim ersten Öffnen fragt das Plugin, ob du Live-Sync oder nur manuelle Codes nutzen möchtest; das (und den Online-Status) kannst du jederzeit in den Settings ändern.
 
-Profile laufen nach 90 Tagen ohne Aktualisierung von selbst ab, und „Mein Profil löschen“ in den Settings entfernt deins sofort. Namen werden nicht mit dem Spiel abgeglichen; Missbrauch (z. B. ein Profil unter deinem Namen, das nicht von dir ist) kannst du auf dem [Discord](https://discord.gg/uGW7kBG67) melden. Das Backend ist ein Cloudflare Worker, der Code liegt in [`worker/`](worker/).
+Profile laufen nach 90 Tagen ohne Aktualisierung von selbst ab, und „Mein Profil löschen“ in den Settings entfernt deins sofort. Namen werden nicht mit dem Spiel abgeglichen; Missbrauch (z. B. ein Profil unter deinem Namen, das nicht von dir ist) kannst du auf dem [Discord](https://discord.gg/u38VGpjSJK) melden. Das Backend ist ein Cloudflare Worker, der Code liegt in [`worker/`](worker/).
 
 ## Installation
 
@@ -108,7 +108,7 @@ Spellnamen, Monster- und Ortsnamen werden zur Laufzeit in deiner gewählten Spra
 
 ## Discord
 
-Es gibt einen Community-Discord: https://discord.gg/uGW7kBG67.
+Es gibt einen Community-Discord: https://discord.gg/u38VGpjSJK.
 
 Jeder öffentliche Gruppenfinder-Eintrag bekommt dort automatisch eine eigene Karte in einem von vier Regions-Kanälen (Nordamerika, Europa, Japan, Ozeanien). Außerdem gibt es zwei Slash-Befehle: `/blunion browse` zeigt die Liste direkt in Discord, `/blunion online` zeigt, wer auf einem Data Center gerade online ist (nur Einträge, die ihren Online-Status teilen). Discord ist vorerst nur zum Lesen da - Einträge erstellen kannst du dort nicht.
 

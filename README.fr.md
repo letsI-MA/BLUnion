@@ -74,7 +74,7 @@ Pour l'instant, la recherche de groupe ne contient que des entrées de joueurs i
 
 Rien n'est public tant que tu ne publies pas toi-même une entrée, et tu peux la supprimer à tout moment.
 
-Les noms de personnages dans la recherche de groupe ne sont pas vérifiés - n'importe qui pourrait publier sous le nom de quelqu'un d'autre. Si tu repères une fausse entrée ou que quelqu'un utilise ton nom, signale-le sur le [Discord](https://discord.gg/uGW7kBG67) et elle sera supprimée.
+Les noms de personnages dans la recherche de groupe ne sont pas vérifiés - n'importe qui pourrait publier sous le nom de quelqu'un d'autre. Si tu repères une fausse entrée ou que quelqu'un utilise ton nom, signale-le sur le [Discord](https://discord.gg/u38VGpjSJK) et elle sera supprimée.
 
 ## Données stockées
 
@@ -88,7 +88,7 @@ Uniquement si tu utilises la synchro en direct ou la recherche de groupe - sinon
 
 À la première ouverture, le plugin te demande si tu veux utiliser la synchro en direct ou seulement les codes manuels ; tu peux changer ce choix (et le statut en ligne) à tout moment dans les paramètres.
 
-Les profils expirent d'eux-mêmes après 90 jours sans mise à jour, et « Supprimer mon profil » dans les paramètres supprime le tien immédiatement. Les noms ne sont pas vérifiés auprès du jeu ; les abus (par ex. un profil à ton nom qui n'est pas le tien) peuvent être signalés sur le [Discord](https://discord.gg/uGW7kBG67). Le backend est un Cloudflare Worker, son code se trouve dans [`worker/`](worker/).
+Les profils expirent d'eux-mêmes après 90 jours sans mise à jour, et « Supprimer mon profil » dans les paramètres supprime le tien immédiatement. Les noms ne sont pas vérifiés auprès du jeu ; les abus (par ex. un profil à ton nom qui n'est pas le tien) peuvent être signalés sur le [Discord](https://discord.gg/u38VGpjSJK). Le backend est un Cloudflare Worker, son code se trouve dans [`worker/`](worker/).
 
 ## Installation
 
@@ -108,7 +108,7 @@ Les noms des sorts, des monstres et des lieux sont lus à l'exécution directeme
 
 ## Discord
 
-Il existe un Discord communautaire : https://discord.gg/uGW7kBG67.
+Il existe un Discord communautaire : https://discord.gg/u38VGpjSJK.
 
 Chaque entrée publique de la recherche de groupe y reçoit automatiquement sa propre carte dans l'un des quatre salons régionaux (Amérique du Nord, Europe, Japon, Océanie). Il y a aussi deux commandes slash : `/blunion browse` affiche la liste directement dans Discord, et `/blunion online` montre qui est en ligne en ce moment sur un data center (uniquement les entrées qui partagent leur statut en ligne). Pour l'instant, Discord est en lecture seule - tu ne peux pas y créer d'entrées.
 

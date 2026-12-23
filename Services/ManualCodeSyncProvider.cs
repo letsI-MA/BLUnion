@@ -13,6 +13,8 @@ public sealed class ManualCodeSyncProvider
 
     internal const int BitmaskBytes = 16;
 
+    // Live-Sync schreibt aus dem Hintergrund, die UI liest im Hauptthread - daher immer mit Lock.
+    private readonly object knownLock = new();
     private readonly Dictionary<string, PlayerSpellStatus> known = new();
     private readonly SpellDataService spellDataService;
 
@@ -21,14 +23,24 @@ public sealed class ManualCodeSyncProvider
         this.spellDataService = spellDataService;
     }
 
-    public IReadOnlyList<PlayerSpellStatus> GetKnownPartyStatus() => this.known.Values.ToList();
+    // Eigener Charakter immer zuerst, unabhängig davon, wessen Profil zuerst eingetroffen ist.
+    public IReadOnlyList<PlayerSpellStatus> GetKnownPartyStatus()
+    {
+        lock (this.knownLock)
+            return this.known.Values.OrderByDescending(status => status.IsLocalPlayer).ToList();
+    }
 
     public void PublishLocalStatus(PlayerSpellStatus localStatus)
     {
-        this.known[localStatus.CharacterName] = localStatus;
+        lock (this.knownLock)
+            this.known[localStatus.CharacterName] = localStatus;
     }
 
-    public void RemovePlayer(string characterName) => this.known.Remove(characterName);
+    public void RemovePlayer(string characterName)
+    {
+        lock (this.knownLock)
+            this.known.Remove(characterName);
+    }
 
     public string ExportToCode(PlayerSpellStatus status)
     {
@@ -70,7 +82,8 @@ public sealed class ManualCodeSyncProvider
         if (!acceptCharacterName(status.CharacterName))
             return false;
 
-        this.known[status.CharacterName] = status with { IsLocalPlayer = false };
+        lock (this.knownLock)
+            this.known[status.CharacterName] = status with { IsLocalPlayer = false };
         return true;
     }
 

@@ -54,6 +54,10 @@ public sealed class LiveSyncService : IDisposable
 
     private static readonly TimeSpan PartyPollInterval = TimeSpan.FromSeconds(60);
 
+    // Bei geschlossenem Fenster seltener - spart KV-Lesekontingent. Beim Öffnen gilt sofort wieder
+    // PartyPollInterval, ältere Daten werden dann direkt aufgefrischt.
+    private static readonly TimeSpan PartyPollIntervalWindowClosed = TimeSpan.FromMinutes(5);
+
     private static readonly TimeSpan LocalLearnedSpellCheckInterval = TimeSpan.FromSeconds(5);
 
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
@@ -82,6 +86,7 @@ public sealed class LiveSyncService : IDisposable
 
     private DateTimeOffset? lastLocalLearnedSpellCheckAt;
     private HashSet<uint>? lastPushedLearnedSpellIds;
+    private string? lastPushCharacterKey;
 
     // Frühester Zeitpunkt für die Wiederholung eines gescheiterten Hintergrund-Pushs, 0 = keine geplant.
     private static readonly TimeSpan PushRetryDelay = TimeSpan.FromMinutes(1);
@@ -158,7 +163,9 @@ public sealed class LiveSyncService : IDisposable
         this.log = log;
     }
 
-    public void Tick()
+    // Aufruf einmal pro Sekunde aus dem Framework-Update (siehe Plugin.OnFrameworkUpdate), unabhängig
+    // davon, ob das Fenster offen ist.
+    public void Tick(bool windowOpen)
     {
         if (!this.configuration.LiveSyncEnabled)
             return;
@@ -169,8 +176,8 @@ public sealed class LiveSyncService : IDisposable
             this.StartPush(PushMode.Unpublish);
         }
 
-        this.TickPushDiff();
-        this.TickPartyPoll();
+        this.TickPushDiff(windowOpen);
+        this.TickPartyPoll(windowOpen);
 
         if (this.sharePresencePushPending && !this.pushInFlight)
         {
@@ -191,14 +198,41 @@ public sealed class LiveSyncService : IDisposable
     // PresenceService schickt "online" erst danach (siehe PresenceSignalPlanner.CanSend).
     public bool SharePresenceUpdatePending => this.sharePresencePushPending || this.sharePresencePushInFlight;
 
-    private void TickPushDiff()
+    // Ein NEUES Profil entsteht nur bei offenem Fenster - sonst bekäme jeder eingeloggte Zweitcharakter
+    // ungefragt ein öffentlich abrufbares Profil. Vorhandene Profile werden immer aktuell gehalten.
+    internal static bool MayPushInBackground(bool windowOpen, bool hasProfile) => windowOpen || hasProfile;
+
+    internal static bool IsPartyPollDue(bool windowOpen, bool partyChanged, DateTimeOffset? lastPollAt, DateTimeOffset now) =>
+        partyChanged
+        || lastPollAt is not { } lastPoll
+        || now - lastPoll >= (windowOpen ? PartyPollInterval : PartyPollIntervalWindowClosed);
+
+    private void TickPushDiff(bool windowOpen)
     {
-        // Läuft gerade ein Push oder ist kein Charakter geladen, würde der Diff unten als erledigt
-        // vermerkt, ohne dass er gesendet wurde.
-        if (this.pushInFlight || string.IsNullOrEmpty(this.partyService.GetLocalPlayerName()))
+        var now = DateTimeOffset.UtcNow;
+        var localName = this.partyService.GetLocalPlayerName();
+        var localWorld = this.partyService.GetLocalPlayerWorld();
+        if (string.IsNullOrEmpty(localName) || string.IsNullOrEmpty(localWorld))
+        {
+            // Nach Login/Gebietswechsel einen vollen Prüfabstand warten, bis IUnlockState gefüllt ist -
+            // sonst würde ein Profil mit 0 Spells hochgeladen.
+            this.lastLocalLearnedSpellCheckAt = now;
+            return;
+        }
+
+        var characterKey = BuildTokenKey(localName, localWorld);
+        if (characterKey != this.lastPushCharacterKey)
+        {
+            this.lastPushCharacterKey = characterKey;
+            this.lastPushedLearnedSpellIds = null;
+            this.lastLocalLearnedSpellCheckAt = now;
+            return;
+        }
+
+        // Läuft gerade ein Push, würde der Diff unten als erledigt vermerkt, ohne dass er gesendet wurde.
+        if (this.pushInFlight || !MayPushInBackground(windowOpen, this.HasEditTokenForLocalCharacter()))
             return;
 
-        var now = DateTimeOffset.UtcNow;
         if (this.lastLocalLearnedSpellCheckAt is { } lastCheck && now - lastCheck < LocalLearnedSpellCheckInterval)
             return;
 
@@ -225,8 +259,13 @@ public sealed class LiveSyncService : IDisposable
         this.PushOwnProfile(markListed: false);
     }
 
-    private void TickPartyPoll()
+    private void TickPartyPoll(bool windowOpen)
     {
+        // Beim Gebietswechsel ist der lokale Charakter kurz nicht geladen, steht aber weiter in der
+        // Party-Liste - er würde dann als fremdes Mitglied abgerufen und verlöre IsLocalPlayer.
+        if (string.IsNullOrEmpty(this.partyService.GetLocalPlayerName()))
+            return;
+
         var others = this.GetOtherBlueMagePartyMembers();
         var currentNames = others.Select(m => m.Name).OrderBy(n => n, StringComparer.Ordinal).ToList();
 
@@ -238,7 +277,7 @@ public sealed class LiveSyncService : IDisposable
             return;
 
         var now = DateTimeOffset.UtcNow;
-        if (!partyChanged && this.lastPartyPollAt is { } lastPoll && now - lastPoll < PartyPollInterval)
+        if (!IsPartyPollDue(windowOpen, partyChanged, this.lastPartyPollAt, now))
             return;
 
         this.lastPartyPollAt = now;

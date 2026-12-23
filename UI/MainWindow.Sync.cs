@@ -21,7 +21,12 @@ public sealed partial class MainWindow
         else
         {
             foreach (var member in members)
-                ImGui.TextUnformatted(UiStrings.Format(UiStrings.Key.PartyMemberEntry, this.displayLanguage, member.Name, member.Level));
+            {
+                // Level 0 = Mitglied in einem anderen Gebiet, das Level ist dann nicht bekannt.
+                ImGui.TextUnformatted(member.Level == 0
+                    ? member.Name
+                    : UiStrings.Format(UiStrings.Key.PartyMemberEntry, this.displayLanguage, member.Name, member.Level));
+            }
         }
 
         ImGui.Separator();

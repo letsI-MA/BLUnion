@@ -345,10 +345,6 @@ public sealed partial class MainWindow : Window, IDisposable
 
     public override void Draw()
     {
-        this.liveSyncService.Tick();
-        if (this.liveSyncService.TryTakePendingResult(out var liveSyncEventKind, out var liveSyncDetail))
-            this.ApplyLiveSyncResult(liveSyncEventKind, liveSyncDetail);
-
         this.WindowName = UiStrings.Get(UiStrings.Key.WindowTitle, this.displayLanguage) + "###BLUnion";
 
         if (PresenceHints.ShowNewOptionNotice(this.configuration))
@@ -591,6 +587,14 @@ public sealed partial class MainWindow : Window, IDisposable
         {
             ImGui.TextUnformatted(UiStrings.Get(UiStrings.Key.StatusBarLiveSyncInactive, this.displayLanguage));
         }
+    }
+
+    // Aus dem Framework-Update (siehe Plugin.OnFrameworkUpdate), damit Ergebnisse auch bei geschlossenem
+    // Fenster ankommen und sich nicht gegenseitig überschreiben.
+    public void ProcessLiveSyncResult()
+    {
+        if (this.liveSyncService.TryTakePendingResult(out var kind, out var detail))
+            this.ApplyLiveSyncResult(kind, detail);
     }
 
     private void ApplyLiveSyncResult(LiveSyncEventKind kind, string? detail)

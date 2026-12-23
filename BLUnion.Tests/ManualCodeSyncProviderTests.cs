@@ -113,6 +113,17 @@ public class ManualCodeSyncProviderTests
     }
 
     [Fact]
+    public void GetKnownPartyStatus_ListsLocalPlayerFirst()
+    {
+        var provider = new ManualCodeSyncProvider(LoadFixtureSpellData());
+        provider.PublishLocalStatus(new PlayerSpellStatus { CharacterName = "Alice", LearnedSpellIds = [] });
+        provider.PublishLocalStatus(new PlayerSpellStatus { CharacterName = "Bob", LearnedSpellIds = [] });
+        provider.PublishLocalStatus(new PlayerSpellStatus { CharacterName = "Ich", LearnedSpellIds = [], IsLocalPlayer = true });
+
+        Assert.Equal(["Ich", "Alice", "Bob"], provider.GetKnownPartyStatus().Select(status => status.CharacterName));
+    }
+
+    [Fact]
     public void RemovePlayer_RemovesOnlyTheSpecifiedCharacter()
     {
         var dataService = LoadFixtureSpellData();

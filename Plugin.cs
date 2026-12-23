@@ -14,8 +14,12 @@ public sealed class Plugin : IDalamudPlugin
 {
     private const string CommandName = "/blunion";
 
+    private static readonly TimeSpan LiveSyncTickInterval = TimeSpan.FromSeconds(1);
+    private DateTimeOffset lastLiveSyncTickAt;
+
     private readonly IDalamudPluginInterface pluginInterface;
     private readonly ICommandManager commandManager;
+    private readonly IFramework framework;
     private readonly WindowSystem windowSystem = new("BLUnion");
 
     private readonly PartyService partyService;
@@ -48,6 +52,7 @@ public sealed class Plugin : IDalamudPlugin
     {
         this.pluginInterface = pluginInterface;
         this.commandManager = commandManager;
+        this.framework = framework;
 
         ECommonsMain.Init(pluginInterface, this);
 
@@ -113,6 +118,20 @@ public sealed class Plugin : IDalamudPlugin
         this.pluginInterface.UiBuilder.Draw += this.windowSystem.Draw;
         this.pluginInterface.UiBuilder.Draw += this.mainWindow.TryAutoPublishOwnStatus;
         this.pluginInterface.UiBuilder.OpenMainUi += this.OpenMainWindow;
+        this.framework.Update += this.OnFrameworkUpdate;
+    }
+
+    // Live-Sync läuft unabhängig vom Fenster: Profil aktuell halten und Party-Profile abrufen.
+    private void OnFrameworkUpdate(IFramework updatedFramework)
+    {
+        this.mainWindow.ProcessLiveSyncResult();
+
+        var now = DateTimeOffset.UtcNow;
+        if (now - this.lastLiveSyncTickAt < LiveSyncTickInterval)
+            return;
+
+        this.lastLiveSyncTickAt = now;
+        this.liveSyncService.Tick(this.mainWindow.IsOpen);
     }
 
     private void OnCommand(string command, string args) => this.OpenMainWindow();
@@ -128,6 +147,7 @@ public sealed class Plugin : IDalamudPlugin
 
     public void Dispose()
     {
+        this.framework.Update -= this.OnFrameworkUpdate;
         this.pluginInterface.UiBuilder.Draw -= this.windowSystem.Draw;
         this.pluginInterface.UiBuilder.Draw -= this.mainWindow.TryAutoPublishOwnStatus;
         this.pluginInterface.UiBuilder.OpenMainUi -= this.OpenMainWindow;

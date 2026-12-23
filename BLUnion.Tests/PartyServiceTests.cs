@@ -51,6 +51,19 @@ public class PartyServiceTests
         Assert.Empty(result);
     }
 
+    [Theory]
+    [InlineData(36u, "Alice Test", "Gilgamesh", 36u)] // gleiches Gebiet: Wert der Gruppenliste
+    [InlineData(19u, "Alice Test", "Gilgamesh", 19u)] // Gruppenliste hat Vorrang
+    [InlineData(0u, "Alice Test", "Gilgamesh", 36u)] // anderes Gebiet: Wert aus dem Sozialmenü
+    [InlineData(0u, "Alice Test", "Cerberus", 0u)] // Namensvetter auf anderer World zählt nicht
+    [InlineData(0u, "Bob Test", "Cerberus", 0u)]
+    public void ResolveClassJobId_FallsBackToSocialList(uint partyListJobId, string name, string world, uint expected)
+    {
+        var socialList = new Dictionary<(string Name, string World), uint> { [("Alice Test", "Gilgamesh")] = 36 };
+
+        Assert.Equal(expected, PartyService.ResolveClassJobId(partyListJobId, name, world, socialList));
+    }
+
     [Fact]
     public void CrossWorldMembers_WorkWithChatFilter()
     {

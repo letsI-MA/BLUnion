@@ -49,6 +49,12 @@ public sealed class PartyService
     public IReadOnlyList<PartyMemberInfo> GetPartyMembers() =>
         MergePartyMembers(this.ReadPartyListMembers(), this.ReadCrossRealmMembers(), this.ReadLocalPlayer());
 
+    // IPartyList liefert für Mitglieder in einem anderen Gebiet Job 0 und Level 0 (im Spiel geprüft) -
+    // der Job kommt dann aus der Mitgliederliste des Sozialmenüs. Ein Level gibt es dort nicht (bleibt 0).
+    public static uint ResolveClassJobId(
+        uint partyListJobId, string name, string world, IReadOnlyDictionary<(string Name, string World), uint> socialListJobIds) =>
+        partyListJobId != 0 ? partyListJobId : socialListJobIds.GetValueOrDefault((name, world));
+
     // Reine Auswahl-Logik, ohne Spielzugriff testbar (siehe PartyServiceTests): IPartyList hat
     // Vorrang; ist sie leer (so verhält sie sich in einer Cross-World-Party), zählt die
     // Cross-Realm-Gruppe; ohne beides nur der lokale Spieler (Solo) - wie bisher.
@@ -69,14 +75,37 @@ public sealed class PartyService
     private List<PartyMemberInfo> ReadPartyListMembers()
     {
         var result = new List<PartyMemberInfo>();
+        IReadOnlyDictionary<(string Name, string World), uint>? socialListJobIds = null;
         foreach (var member in this.partyList)
         {
-            result.Add(new PartyMemberInfo(
-                member.Name.TextValue,
-                GetWorldName(member.World),
-                member.EntityId,
-                member.ClassJob.RowId == BlueMageClassJobId,
-                member.Level));
+            var name = member.Name.TextValue;
+            var world = GetWorldName(member.World);
+            var jobId = member.ClassJob.RowId;
+            if (jobId == 0)
+                jobId = ResolveClassJobId(jobId, name, world, socialListJobIds ??= this.ReadSocialListJobIds());
+
+            result.Add(new PartyMemberInfo(name, world, member.EntityId, jobId == BlueMageClassJobId, member.Level));
+        }
+
+        return result;
+    }
+
+    // Nur lesender Zugriff auf InfoProxyPartyMember (Gruppenliste im Sozialmenü).
+    private unsafe Dictionary<(string Name, string World), uint> ReadSocialListJobIds()
+    {
+        var result = new Dictionary<(string Name, string World), uint>();
+        var proxy = InfoProxyPartyMember.Instance();
+        if (proxy is null)
+            return result;
+
+        var count = proxy->InfoProxyCommonList.InfoProxyPageInterface.InfoProxyInterface.EntryCount;
+        for (uint index = 0; index < count; index++)
+        {
+            var entry = proxy->InfoProxyCommonList.GetEntry(index);
+            if (entry is null || string.IsNullOrEmpty(entry->NameString))
+                continue;
+
+            result[(entry->NameString, this.GetWorldName((short)entry->HomeWorld))] = entry->Job;
         }
 
         return result;

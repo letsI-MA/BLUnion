@@ -197,8 +197,8 @@ public sealed partial class MainWindow
     }
 
     // Setzt die Solo-Formularpuffer zurück - aufgerufen aus ApplyLiveSyncResult bei
-    // UnpublishSucceeded (Solo-Button) und DeleteSucceeded (Settings-Delete). Läuft im Draw-Thread (siehe Draw() in
-    // MainWindow.cs: TryTakePendingResult -> ApplyLiveSyncResult), daher direktes Schreiben der
+    // UnpublishSucceeded (Solo-Button) und DeleteSucceeded (Settings-Delete). Läuft im Spiel-Hauptthread (siehe
+    // MainWindow.ProcessLiveSyncResult), daher direktes Schreiben der
     // ImGui-Puffer ohne zusätzliches Flag. Das Gegenstück im Service (pending*-Felder) leert
     // LiveSyncService.ClearPendingGroupFinderFields.
     private void ResetGroupFinderFormBuffers()

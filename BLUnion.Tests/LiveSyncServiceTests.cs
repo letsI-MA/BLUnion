@@ -177,6 +177,28 @@ public class LiveSyncServiceTests
         Assert.Null(GetProperty<List<uint>?>(body, "TargetSpellIds"));
     }
 
+    [Theory]
+    [InlineData(true, false, true)]
+    [InlineData(true, true, true)]
+    [InlineData(false, true, true)]
+    [InlineData(false, false, false)] // Zweitcharakter ohne Profil: kein ungefragter Upload
+    public void MayPushInBackground_NewProfileOnlyWithOpenWindow(bool windowOpen, bool hasProfile, bool expected) =>
+        Assert.Equal(expected, InvokeStatic("MayPushInBackground", windowOpen, hasProfile));
+
+    [Theory]
+    [InlineData(true, false, 59, false)]
+    [InlineData(true, false, 60, true)]
+    [InlineData(false, false, 60, false)]
+    [InlineData(false, false, 300, true)]
+    [InlineData(false, true, 1, true)] // neue Gruppe: sofort, auch bei geschlossenem Fenster
+    public void IsPartyPollDue_PollsLessOftenWithClosedWindow(bool windowOpen, bool partyChanged, int secondsSinceLastPoll, bool expected)
+    {
+        var now = DateTimeOffset.UtcNow;
+
+        Assert.Equal(expected, InvokeStatic(
+            "IsPartyPollDue", windowOpen, partyChanged, (DateTimeOffset?)now.AddSeconds(-secondsSinceLastPoll), now));
+    }
+
     [Fact]
     public void BuildPushRequestBody_AutomaticBackgroundPush_NeverForcesListedVisibility()
     {

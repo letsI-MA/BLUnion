@@ -72,8 +72,8 @@ describe("group comparison (addOrUpdateGroupMember / renderGroupTable / renderGr
         return {
           rowCount: rows.length,
           spellCount: SPELLS.length,
-          firstRowKnown: rows[0].querySelector(".known").textContent,
-          firstRowMissing: rows[0].querySelector(".missing").textContent,
+          firstRowKnown: rows[0].querySelector(".known").title,
+          firstRowMissing: rows[0].querySelector(".missing").title,
         };
       }.toString(),
     );
@@ -118,7 +118,7 @@ describe("group comparison (addOrUpdateGroupMember / renderGroupTable / renderGr
         );
         return {
           unexpectedImgCount: unexpectedImgs.length,
-          missingText: tableEl.querySelector(".missing").textContent,
+          missingText: tableEl.querySelector(".missing").title,
         };
       }.toString(),
     );
@@ -145,5 +145,41 @@ describe("group comparison (addOrUpdateGroupMember / renderGroupTable / renderGr
 
     expect(result.imgCount).toBe(0);
     expect(result.xssFired).toBe(false);
+  });
+
+  it("filters by how many members miss a spell and hides filters that make no difference", () => {
+    const result = runInPage(
+      window,
+      function () {
+        const [a, b, c] = SPELLS.map((sp) => sp.id);
+        const rest = SPELLS.slice(3).map((sp) => sp.id);
+        // a fehlt einem, b fehlt zweien, c fehlt allen dreien, der Rest niemandem.
+        group = [
+          { name: "Alice", learned: new Set([a, b, ...rest]) },
+          { name: "Bob", learned: new Set([a, ...rest]) },
+          { name: "Charlie", learned: new Set(rest) },
+        ];
+        document.getElementById("filterGroup").value = "";
+        document.getElementById("hideTotemsToggle").checked = false;
+        const rowCount = (filter) => {
+          setGroupMissingFilter(filter);
+          return document.querySelectorAll("#groupTable .group-row").length;
+        };
+        const counts = ["some", "most", "all", "any"].map(rowCount);
+
+        setGroupMissingFilter("most");
+        group = group.slice(0, 2);
+        renderGroup();
+        const visible = Array.from(document.querySelectorAll("#groupMissingFilters button"))
+          .filter((button) => button.style.display !== "none").map((button) => button.dataset.filter);
+        const active = groupMissingFilter;
+        group = [];
+        return { counts, total: SPELLS.length, visible, active };
+      }.toString(),
+    );
+
+    expect(result.counts).toEqual([3, 2, 1, result.total]);
+    expect(result.visible).toEqual(["some", "all", "any"]);
+    expect(result.active).toBe("some");
   });
 });

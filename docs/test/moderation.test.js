@@ -59,8 +59,7 @@ describe("moderation hints and character name validation", () => {
         return (async () => {
           currentLang = "ja";
           applyStaticTexts();
-          document.getElementById("gfImportInput").value = encodeCompact("ユウシュトラ ルール", new Set());
-          document.getElementById("gfWorld").value = "Aegis";
+          setOwnCharacter({ name: "ユウシュトラ ルール", world: "Aegis", learned: new Set([SPELLS[0].id]) });
 
           let fetchCalled = false;
           window.fetch = async () => {
@@ -110,8 +109,7 @@ describe("moderation hints and character name validation", () => {
       window,
       function () {
         return (async () => {
-          document.getElementById("gfImportInput").value = encodeCompact("Taken Name", new Set());
-          document.getElementById("gfWorld").value = "Gilgamesh";
+          setOwnCharacter({ name: "Taken Name", world: "Gilgamesh", learned: new Set([SPELLS[0].id]) });
           gfRemoveStoredToken("Gilgamesh", "Taken Name");
 
           window.fetch = async () => ({
@@ -144,8 +142,7 @@ describe("moderation hints and character name validation", () => {
       window,
       function () {
         return (async () => {
-          document.getElementById("gfImportInput").value = encodeCompact("Stale Token", new Set());
-          document.getElementById("gfWorld").value = "Gilgamesh";
+          setOwnCharacter({ name: "Stale Token", world: "Gilgamesh", learned: new Set([SPELLS[0].id]) });
           gfSetStoredToken("Gilgamesh", "Stale Token", "old-token");
 
           window.fetch = async () => ({

@@ -40,7 +40,7 @@ describe("groups feature switched off (GROUPS_ENABLED = false)", () => {
       window,
       function () {
         const isHiddenByGroups = (id) => document.getElementById("groupsSection").contains(document.getElementById(id));
-        return ["gfDataCenter", "btn_gfRefresh", "txt_h2_group", "groupMembersList"].map(isHiddenByGroups);
+        return ["gfDataCenter", "btn_gfRefresh", "groupTable", "groupMembersList"].map(isHiddenByGroups);
       }.toString(),
     );
 
@@ -58,8 +58,7 @@ describe("groups feature switched off (GROUPS_ENABLED = false)", () => {
         };
 
         // Eigener Eintrag + gespeicherte eigene Gruppe, damit Publish/Delete nicht schon vorher abbrechen würden.
-        document.getElementById("gfImportInput").value = encodeCompact("Alice Test", new Set());
-        document.getElementById("gfWorld").value = "Gilgamesh";
+        setOwnCharacter({ name: "Alice Test", world: "Gilgamesh", learned: new Set([SPELLS[0].id]) });
         gfSetStoredToken("Gilgamesh", "Alice Test", "token");
         gfUpdateMyEntryPreview();
 

@@ -22,8 +22,7 @@ describe("groups feature (multi-member group listings)", () => {
     // localStorage, bzw. entfernt das Token bei token === null.
     window.eval(`
       function testSetupCreator(name, world, token) {
-        document.getElementById('gfImportInput').value = encodeCompact(name, new Set());
-        document.getElementById('gfWorld').value = world;
+        setOwnCharacter({ name: name, world: world, learned: new Set([SPELLS[0].id]) });
         if (token) gfSetStoredToken(world, name, token); else gfRemoveStoredToken(world, name);
         gfUpdateMyEntryPreview();
       }

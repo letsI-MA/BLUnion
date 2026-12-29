@@ -18,6 +18,8 @@
     --error: #e05d5d;
   }
   * { box-sizing: border-box; }
+  a { color: var(--accent); }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
   body {
     margin: 0;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -25,7 +27,7 @@
     color: var(--text);
     padding: 24px 16px 64px;
   }
-  .wrap { max-width: 780px; margin: 0 auto; }
+  .wrap { max-width: 980px; margin: 0 auto; }
   .top-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
   h1 { font-size: 1.5rem; margin-bottom: 4px; }
   .subtitle { color: var(--text-dim); font-size: 0.9rem; margin-bottom: 24px; }
@@ -47,6 +49,16 @@
   .panel h2 { font-size: 1.05rem; margin: 0 0 12px; }
   label { display: block; font-size: 0.85rem; color: var(--text-dim); margin-bottom: 4px; }
   input[type=text], input[type=number], textarea {
+    width: 100%;
+    background: #10131a;
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 6px;
+    padding: 8px 10px;
+    font-size: 0.9rem;
+    font-family: inherit;
+  }
+  select.field-select {
     width: 100%;
     background: #10131a;
     border: 1px solid var(--border);
@@ -105,7 +117,6 @@
   .spell-icon { width: 24px; height: 24px; border-radius: 4px; flex-shrink: 0; background: #10131a; }
   .spell-name { flex: 1; }
   .stars { color: var(--star); font-size: 0.8rem; white-space: nowrap; }
-  .spell-id { color: var(--text-dim); font-size: 0.72rem; width: 46px; text-align: right; }
   code.inline { background: #10131a; padding: 1px 5px; border-radius: 4px; font-size: 0.85em; }
   .hint { color: var(--text-dim); font-size: 0.82rem; margin-top: 6px; line-height: 1.4; }
   h3.gf-subheader { font-size: 0.95rem; margin: 18px 0 8px; color: var(--text); }
@@ -146,16 +157,53 @@
     cursor: pointer;
   }
   .group-member button:hover { color: var(--error); }
-  .group-row {
-    padding: 8px 12px;
-    border-bottom: 1px solid var(--border);
-    font-size: 0.85rem;
+  .tabs { display: flex; gap: 6px; margin-bottom: 20px; border-bottom: 1px solid var(--border); overflow-x: auto; }
+  .tabs button {
+    background: transparent;
+    color: var(--text-dim);
+    border-radius: 6px 6px 0 0;
+    border-bottom: 3px solid transparent;
+    padding: 10px 16px;
+    font-size: 0.95rem;
+    white-space: nowrap;
   }
-  .group-row:last-child { border-bottom: none; }
-  .group-row .group-row-header { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
-  .group-row .group-detail { font-size: 0.78rem; color: var(--text-dim); margin-left: 44px; }
-  .group-detail .missing { color: var(--error); }
-  .group-detail .known { color: var(--ok); }
+  .tabs button:hover { background: var(--bg-panel); color: var(--text); }
+  .tabs button[aria-current=page] { color: var(--text); border-bottom-color: var(--accent); }
+  .field-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 520px) {
+    .field-pair { grid-template-columns: 1fr; }
+    .tabs button { padding: 10px; font-size: 0.88rem; }
+  }
+  details { margin-bottom: 16px; font-size: 0.88rem; }
+  details summary { cursor: pointer; color: var(--accent); }
+  details textarea { margin-top: 10px; }
+  .filter-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+  .filter-row button { padding: 6px 12px; font-size: 0.82rem; border-radius: 20px; }
+  .filter-row button[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: white; }
+  #groupTable { overflow: auto; }
+  #groupTable table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 0.86rem; }
+  #groupTable th, #groupTable td { padding: 6px 10px; border-bottom: 1px solid var(--border); text-align: center; }
+  #groupTable thead th {
+    position: sticky; top: 0; z-index: 2; background: #22262f;
+    font-size: 0.78rem; font-weight: 600; min-width: 72px; max-width: 110px; overflow-wrap: break-word;
+  }
+  /* Spell-Spalte bleibt beim seitlichen Scrollen stehen (viele Mitspieler, Handy). */
+  #groupTable .spell-cell { position: sticky; left: 0; z-index: 1; background: var(--bg-panel); text-align: left; min-width: 170px; max-width: none; }
+  #groupTable thead .spell-cell { z-index: 3; background: #22262f; }
+  #groupTable tbody th { font-weight: 400; }
+  #groupTable .spell-cell > div { display: flex; align-items: center; gap: 8px; }
+  #groupTable tbody tr:hover > * { background: #20242d; }
+  #groupTable tbody td.missing { background: rgba(224, 93, 93, 0.16); color: var(--error); font-weight: 700; }
+  #groupTable tbody td.known { color: var(--ok); opacity: 0.65; }
+  #groupTable td.stars { white-space: nowrap; }
+  #groupTable th:nth-child(2), #groupTable td.stars { min-width: 0; padding-left: 4px; padding-right: 8px; }
+  @media (max-width: 520px) {
+    #groupTable th:nth-child(2), #groupTable td.stars, #groupTable .spell-order { display: none; }
+    #groupTable .spell-cell { min-width: 130px; }
+    #groupTable th, #groupTable td { padding: 6px; }
+    #groupTable thead th { min-width: 62px; font-size: 0.72rem; }
+  }
+  #groupTable .hint { padding: 14px; margin: 0; }
 </style>
 <link rel="icon" type="image/png" href="data:image/png;base64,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">
 </head>
@@ -183,46 +231,69 @@
     </a>
   </div>
 
-  <div class="panel">
-    <h2 id="txt_h2_export">1. Eigenen Status exportieren</h2>
-    <label id="txt_label_charname" for="charName">Charaktername</label>
-    <input type="text" id="charName">
+  <nav class="tabs">
+    <button type="button" id="tab_spells" onclick="showTab('spells')"></button>
+    <button type="button" id="tab_compare" onclick="showTab('compare')"></button>
+    <button type="button" id="tab_finder" onclick="showTab('finder')"></button>
+  </nav>
 
-    <div class="toolbar" style="margin-top:14px;">
+  <div class="panel" id="panel_spells">
+    <details id="ownCodeDetails">
+      <summary id="txt_ownCode_summary"></summary>
+      <textarea id="ownCodeInput" placeholder="BLU:..." aria-labelledby="txt_ownCode_summary"></textarea>
+      <div class="row">
+        <button class="secondary" id="btn_loadOwnCode" onclick="loadOwnCode()"></button>
+        <span class="status-msg" id="ownCodeStatus"></span>
+      </div>
+    </details>
+
+    <div class="field-pair">
+      <div>
+        <label id="txt_label_charname" for="charName">Charaktername</label>
+        <input type="text" id="charName" maxlength="60" autocomplete="off">
+      </div>
+      <div>
+        <label id="txt_label_charworld" for="charWorld">Welt</label>
+        <select id="charWorld" class="field-select"></select>
+      </div>
+    </div>
+
+    <div class="toolbar" style="margin-top:16px;">
       <input type="text" id="filterExport">
       <span class="count-badge" id="exportCount"></span>
     </div>
     <div class="spell-list" id="exportList"></div>
-
     <div class="row">
-      <button id="btn_generate" onclick="generateCode()"></button>
       <button class="secondary" id="btn_checkall" onclick="checkAll(true)"></button>
       <button class="secondary" id="btn_uncheckall" onclick="checkAll(false)"></button>
-      <button class="secondary" id="btn_addToGroup" onclick="addOwnSelectionToGroup()"></button>
     </div>
-    <textarea id="exportOutput" readonly style="margin-top:10px;"></textarea>
+
+    <h3 class="gf-subheader" id="txt_ownCode_header"></h3>
+    <div class="hint" id="txt_ownCode_hint" style="margin:0 0 8px;"></div>
+    <textarea id="exportOutput" readonly aria-labelledby="txt_ownCode_header" style="min-height:52px;"></textarea>
     <div class="row">
-      <button class="secondary" id="btn_copy" onclick="copyOutput()"></button>
+      <button id="btn_copy" onclick="copyOutput()"></button>
       <span class="status-msg" id="exportStatus"></span>
     </div>
   </div>
 
-  <div class="panel">
-    <h2 id="txt_h2_import">2. Code eines Mitspielers importieren</h2>
-    <label id="txt_label_code" for="importInput">Code (beginnt mit BLU:)</label>
-    <textarea id="importInput" placeholder="BLU:..."></textarea>
+  <div class="panel" id="panel_compare" style="display:none;">
+    <label id="txt_label_code" for="importInput">Code eines Mitspielers</label>
+    <textarea id="importInput" placeholder="BLU:..." style="min-height:52px;"></textarea>
     <div class="row">
       <button id="btn_import" onclick="importCode()"></button>
+      <span class="status-msg" id="importStatus"></span>
     </div>
-    <div class="status-msg" id="importStatus"></div>
-    <div id="importResult" style="margin-top:10px;"></div>
-  </div>
 
-  <div class="panel">
-    <h2 id="txt_h2_group">3. Gruppenvergleich</h2>
-    <div id="txt_group_empty_hint" class="hint" style="margin-top:0;"></div>
-    <div id="groupMembersList" style="margin:10px 0;"></div>
+    <div id="txt_group_empty_hint" class="hint" style="margin-top:14px;"></div>
+    <div id="groupMembersList" style="margin:16px 0 10px;"></div>
 
+    <div class="filter-row" id="groupMissingFilters" style="display:none;">
+      <button type="button" class="secondary" data-filter="some" onclick="setGroupMissingFilter('some')"></button>
+      <button type="button" class="secondary" data-filter="most" onclick="setGroupMissingFilter('most')"></button>
+      <button type="button" class="secondary" data-filter="all" onclick="setGroupMissingFilter('all')"></button>
+      <button type="button" class="secondary" data-filter="any" onclick="setGroupMissingFilter('any')"></button>
+    </div>
     <div class="toolbar" id="groupToolbar" style="display:none; flex-wrap:wrap;">
       <input type="text" id="filterGroup" style="flex:2; min-width:180px;">
       <select id="groupSortMode" style="background:#10131a; border:1px solid var(--border); color:var(--text); border-radius:6px; padding:8px 10px; font-size:0.85rem;">
@@ -239,27 +310,44 @@
         <span id="txt_hideTotems"></span>
       </label>
     </div>
-    <div class="spell-list" id="groupTable" style="display:none; max-height:480px; margin-top:10px;"></div>
+    <div class="spell-list" id="groupTable" style="display:none; max-height:560px; margin-top:10px;"></div>
   </div>
 
-  <div class="panel">
-    <h2 id="txt_h2_groupfinder">4. Gruppenfinder</h2>
+  <div class="panel" id="panel_finder" style="display:none;">
+    <h2 id="txt_gf_others_header"></h2>
+    <div class="row" style="margin-top:0;">
+      <label id="txt_gf_label_dc" for="gfDataCenter" style="margin-bottom:0;"></label>
+      <select id="gfDataCenter" style="background:#10131a; border:1px solid var(--border); color:var(--text); border-radius:6px; padding:8px 10px; font-size:0.85rem;">
+        <option value="" id="txt_gf_dc_placeholder" selected></option>
+        <option value="Aether">Aether</option>
+        <option value="Crystal">Crystal</option>
+        <option value="Dynamis">Dynamis</option>
+        <option value="Primal">Primal</option>
+        <option value="Chaos">Chaos</option>
+        <option value="Light">Light</option>
+        <option value="Elemental">Elemental</option>
+        <option value="Gaia">Gaia</option>
+        <option value="Mana">Mana</option>
+        <option value="Meteor">Meteor</option>
+        <option value="Materia">Materia</option>
+      </select>
+      <button class="secondary" id="btn_gfRefresh" onclick="gfBrowse()"></button>
+    </div>
+    <div class="status-msg" id="gfBrowseStatus"></div>
+    <div class="spell-list" id="gfBrowseList" style="margin-top:10px; max-height:480px; display:none;"></div>
+
+    <h2 id="txt_gf_myentry_header" style="margin-top:28px;"></h2>
     <div class="hint" id="txt_gf_intro" style="margin-top:0;"></div>
     <div class="hint" id="txt_gf_moderation_hint" style="margin-top:4px;"></div>
 
-    <h3 class="gf-subheader" id="txt_gf_myentry_header"></h3>
-
-    <label id="txt_gf_label_code" for="gfImportInput">Code (beginnt mit BLU:)</label>
-    <textarea id="gfImportInput" placeholder="BLU:..."></textarea>
-
-    <label id="txt_gf_label_world" for="gfWorld" style="margin-top:12px;">World</label>
-    <input type="text" id="gfWorld">
-
-    <div class="hint" id="gfDecodedPreview" style="margin-top:6px; min-height: 1.2em;"></div>
+    <div class="row" style="margin:14px 0;">
+      <strong id="gfOwnSummary"></strong>
+      <button class="secondary" id="btn_gfEditOwn" onclick="showTab('spells')"></button>
+    </div>
 
     <div class="row gf-checkbox-row">
       <label>
-        <input type="checkbox" id="gfVisible">
+        <input type="checkbox" id="gfVisible" checked>
         <span id="txt_gf_visible"></span>
       </label>
     </div>
@@ -284,36 +372,12 @@
       <span class="status-msg" id="gfMyEntryStatus"></span>
     </div>
 
-    <h3 class="gf-subheader" id="txt_gf_others_header"></h3>
-
-    <div class="row" style="margin-top:0;">
-      <label id="txt_gf_label_dc" for="gfDataCenter" style="margin-bottom:0;"></label>
-      <select id="gfDataCenter" style="background:#10131a; border:1px solid var(--border); color:var(--text); border-radius:6px; padding:8px 10px; font-size:0.85rem;">
-        <option value="" id="txt_gf_dc_placeholder" selected></option>
-        <option value="Aether">Aether</option>
-        <option value="Crystal">Crystal</option>
-        <option value="Dynamis">Dynamis</option>
-        <option value="Primal">Primal</option>
-        <option value="Chaos">Chaos</option>
-        <option value="Light">Light</option>
-        <option value="Elemental">Elemental</option>
-        <option value="Gaia">Gaia</option>
-        <option value="Mana">Mana</option>
-        <option value="Meteor">Meteor</option>
-        <option value="Materia">Materia</option>
-      </select>
-      <button class="secondary" id="btn_gfRefresh" onclick="gfBrowse()"></button>
-    </div>
-    <div class="status-msg" id="gfBrowseStatus"></div>
-    <div class="spell-list" id="gfBrowseList" style="margin-top:10px; max-height:420px; display:none;"></div>
-
     <!--
       Mehrköpfige Gruppen-Listungen (handleGroupPut/handleGroupsBrowse in worker/src/index.ts) -
       GEGENSTÜCK zu DrawGroupPublishSection/DrawGroupBrowseSection in UI/MainWindow.cs, aber an den
       Browser-Kontext angepasst: keine Party-/Live-Sync-Datenquelle, Mitglieder kommen stattdessen
       über eingefügte Sync-Codes (siehe groupsAddMemberFromCode weiter unten). Eigener Unterbereich
-      "Gruppen" INNERHALB des bestehenden Gruppenfinder-Panels (nicht die separate "3.
-      Gruppenvergleich" weiter oben, die bleibt unverändert die rein lokale Spell-Vergleichstabelle).
+      "Gruppen" im Gruppenfinder-Reiter (nicht der Reiter "Vergleich", der bleibt rein lokal).
       Bei GROUPS_ENABLED = false (siehe Script) wird dieser ganze Block ausgeblendet.
     -->
     <div id="groupsSection">
@@ -332,7 +396,7 @@
       <textarea id="groupMemberCodeInput" placeholder="BLU:..." style="min-height:50px;"></textarea>
 
       <label id="txt_groups_label_world" for="groupMemberWorldInput" style="margin-top:8px;">World</label>
-      <input type="text" id="groupMemberWorldInput">
+      <select id="groupMemberWorldInput" class="field-select"></select>
 
       <div class="row">
         <button class="secondary" id="btn_groupAddMember" onclick="groupsAddMemberFromCode()"></button>
@@ -532,55 +596,63 @@ const I18N = {
   de: {
     title: 'BLUnion – Spell-Status Companion',
     h1: 'BLUnion – Spell-Status Companion',
-    subtitle: 'Erzeugt und liest denselben Sync-Code wie das Dalamud-Plugin (Präfix <code class="inline">BLU:</code>). Läuft komplett im Browser, es wird nichts an einen Server geschickt.',
-    h2Export: '1. Eigenen Status exportieren',
+    subtitle: "Halte deine Blaumagier-Spells fest und vergleiche sie mit deiner Gruppe. An den Server geht nur etwas, wenn du den Gruppenfinder nutzt.",
+    tabSpells: "Meine Spells",
+    tabCompare: "Vergleich",
+    tabFinder: "Gruppenfinder",
+    ownCodeSummary: "Du hast schon einen Code aus dem Plugin? Hier laden",
+    btnLoadOwnCode: "Meinen Code laden",
+    ownCodeHeader: "Dein Code",
+    ownCodeHint: "Schick ihn deinen Mitspielern. Sie fügen ihn im Plugin oder hier unter „Vergleich“ ein.",
     labelCharName: 'Charaktername',
     charNamePlaceholder: 'z.B. Y\'shtola Rhul',
     filterPlaceholder: 'Name oder Nr. (z.B. 58, #058, a)...',
     count: (n, total) => `${n} / ${total} gelernt`,
-    btnGenerate: 'Code generieren',
     btnCheckAll: 'Alle markieren',
     btnUncheckAll: 'Alle leeren',
-    exportOutputPlaceholder: 'Generierter Code erscheint hier...',
-    btnCopy: 'In Zwischenablage kopieren',
-    h2Import: '2. Code eines Mitspielers importieren',
+    exportOutputPlaceholder: "Trage deinen Namen ein und hake deine Spells an, dann erscheint hier dein Code.",
+    btnCopy: "Code kopieren",
+    errOwnIncomplete: "Trage zuerst deinen Namen ein und hake deine Spells an.",
+    labelImportCode: "Code eines Mitspielers (beginnt mit BLU:)",
     labelCode: 'Code (beginnt mit BLU:)',
-    btnImport: 'Importieren & anzeigen',
-    hint: 'Kompatibilitätshinweis: nutzt die native <code class="inline">CompressionStream</code>/<code class="inline">DecompressionStream</code>-API des Browsers (gzip). Funktioniert in aktuellen Versionen von Chrome, Edge, Firefox und Safari. Falls dein Browser das nicht unterstützt, meldet die Seite das direkt. Spell-Icons werden per Hotlink von xivapi.com geladen, nicht selbst gehostet.',
-    errNoName: 'Bitte einen Charakternamen eingeben.',
-    okGenerated: (n) => `Code erzeugt (${n} Spells).`,
+    btnImport: "Zum Vergleich hinzufügen",
+    errIsOwnCode: "Das ist dein eigener Code. Du bist im Vergleich schon dabei.",
+    youSuffix: " (du)",
+    youName: "Du",
+    hint: "Dein Name, deine Welt und deine Spells bleiben in diesem Browser gespeichert. Die Spell-Icons werden von xivapi.com geladen.",
     errGeneric: (m) => `Fehler: ${m}`,
-    okCopied: 'In Zwischenablage kopiert.',
+    okCopied: "Code kopiert.",
     errPrefix: 'Unbekanntes Code-Format (Präfix "BLU:" fehlt).',
     okImported: (name, n, total) => `${name}: ${n} / ${total} Spells gelernt.`,
-    labelMissing: (n) => `Fehlende Spells (${n}):`,
     errImportFailed: (m) => `Import fehlgeschlagen: ${m}`,
     unnamed: '(unbenannt)',
     kofi: 'Auf Ko-fi unterstützen',
-    h2Group: '3. Gruppenvergleich',
-    groupEmptyHint: 'Noch keine Gruppenmitglieder. Füge deine eigene Auswahl von oben hinzu, oder importiere Codes von Mitspielern - beides landet automatisch hier.',
-    btnAddToGroup: 'Zur Gruppe hinzufügen',
-    btnClearGroup: 'Gruppe leeren',
+    groupEmptyHint: "Noch niemand im Vergleich. Füge oben den Code eines Mitspielers ein. Du selbst bist automatisch dabei, sobald du unter „Meine Spells“ etwas angehakt hast.",
+    btnClearGroup: "Mitspieler entfernen",
     groupFilterPlaceholder: 'Spell in der Gruppe suchen (Name oder Nr.)...',
-    groupMissingLabel: (n) => `Fehlt (${n}):`,
-    groupKnownLabel: (n) => `Bekannt (${n}):`,
+    groupMissingFilters: { some: "Fehlt jemandem", most: "Fehlt den meisten", all: "Fehlt allen", any: "Alle Spells" },
+    groupNoMatchingSpells: "Keine passenden Spells.",
+    columnSpell: "Spell",
+    groupMissing: "fehlt",
+    groupKnown: "gelernt",
     groupMemberCount: (n, total) => `${n} / ${total}`,
     removeMember: 'Entfernen',
-    addedToGroup: (name) => `${name} zur Gruppe hinzugefügt.`,
+    addedToGroup: (name) => `${name} zum Vergleich hinzugefügt.`,
     hideTotems: 'Totems ausblenden',
     sortUrgency: 'Sortieren: Dringlichkeit',
     sortOrder: 'Sortieren: Spellbook-Nr.',
     sortName: 'Sortieren: Name (A-Z)',
     sortStars: 'Sortieren: Sterne (schwer zuerst)',
-    h2GroupFinder: '4. Gruppenfinder',
-    gfIntro: 'Veröffentlicht deinen Status auf demselben Server wie das Dalamud-Plugin (Live-Sync) - andere können dich dann im Gruppenfinder finden, ohne dass ihr Codes austauschen müsst. Nutzt zum Einlesen von Name + Spellstatus denselben BLU:-Code wie oben unter "2.".',
+    gfIntro: "Veröffentliche deinen Eintrag, damit andere auf deinem Data Center dich finden. Er läuft nach 24 Stunden ab. Nutzt du das Plugin, veröffentliche dich lieber dort.",
+    gfOwnSummaryFormat: (name, world, n, total) => `${name} (${world}), ${n} / ${total} gelernt`,
+    gfOwnIncomplete: "Trage zuerst unter „Meine Spells“ Name, Welt und Spells ein.",
+    btnGfEditOwn: "Bearbeiten",
     gfModerationHint: 'Charakternamen werden nicht verifiziert. Missbrauch kannst du im Discord melden:',
     discordLinkLabel: 'Discord',
     gfErrNameTaken: 'Für diesen Charakter existiert bereits ein Profil. Wenn das nicht deins ist, melde dich im Discord:',
     errInvalidCharName: (name) => `Ungültiger Charaktername "${name}" - erwartet werden Vor- und Nachname in lateinischen Buchstaben (je 2-15 Zeichen, auch ' und -), insgesamt max. 21 Zeichen.`,
     gfMyEntryHeader: 'Mein Eintrag',
-    gfLabelWorld: 'World',
-    gfWorldPlaceholder: 'z.B. Gilgamesh',
+    gfLabelWorld: 'Welt',
     gfVisibleLabel: 'Im Gruppenfinder sichtbar',
     gfTags: { morning: 'Morgens', afternoon: 'Nachmittags', evening: 'Abends', weekend: 'Wochenende', flexible: 'Flexibel' },
     gfLabelNote: 'Notiz (max. 60 Zeichen)',
@@ -589,14 +661,13 @@ const I18N = {
     btnGfPublish: 'Veröffentlichen',
     btnGfUpdate: 'Aktualisieren',
     btnGfDelete: 'Profil löschen',
-    gfDecodedAs: (name) => `Erkannt als: ${name}`,
-    gfErrNoWorld: 'Bitte eine World eingeben.',
+    gfErrNoWorld: 'Bitte eine Welt auswählen.',
     gfErrNoCode: 'Bitte zuerst einen gültigen BLU:-Code eingeben.',
     gfOkPublished: (name) => `${name}: Profil im Gruppenfinder veröffentlicht.`,
     gfErrPublishFailed: (m) => `Veröffentlichen fehlgeschlagen: ${m}`,
     gfOkDeleted: (name) => `${name}: Profil gelöscht.`,
     gfErrDeleteFailed: (m) => `Löschen fehlgeschlagen: ${m}`,
-    gfOthersHeader: 'Andere Spieler',
+    gfOthersHeader: "Spieler finden",
     gfLabelDataCenter: 'Data Center',
     gfDataCenterPlaceholder: '– auswählen –',
     btnGfRefresh: 'Aktualisieren',
@@ -612,12 +683,12 @@ const I18N = {
     tellCopied: (cmd) => `"${cmd}" in die Zwischenablage kopiert - im Chat einfügen.`,
     tellCopyFailed: (cmd) => `Kopieren nicht möglich - bitte selbst kopieren: ${cmd}`,
     groupsHeader: 'Gruppen',
-    groupsIntro: 'Veröffentlicht eine mehrköpfige Gruppen-Listung auf demselben Server wie das Dalamud-Plugin - andere können die ganze Gruppe dann im Gruppenfinder finden. Mitglieder werden über ihre BLU:-Codes hinzugefügt, genau wie beim Gruppenvergleich oben.',
+    groupsIntro: 'Veröffentlicht eine mehrköpfige Gruppen-Listung auf demselben Server wie das Dalamud-Plugin - andere können die ganze Gruppe dann im Gruppenfinder finden. Mitglieder werden über ihre BLU:-Codes hinzugefügt, genau wie im Vergleich.',
     btnGroupsViewPublish: 'Veröffentlichen',
     btnGroupsViewBrowse: 'Durchsuchen',
     groupsAddMembersHeader: 'Mitglieder hinzufügen',
     btnGroupAddMember: 'Hinzufügen',
-    groupMembersEmptyHint: 'Noch keine Mitglieder hinzugefügt. Füge oben den BLU:-Code und die World eines Mitglieds ein.',
+    groupMembersEmptyHint: 'Noch keine Mitglieder hinzugefügt. Füge oben den BLU:-Code eines Mitglieds ein und wähle seine Welt aus.',
     groupMemberAdded: (name, world) => `${name} (${world}) hinzugefügt.`,
     groupsVisibleLabel: 'Im Gruppenfinder sichtbar',
     groupsNoteLabel: 'Notiz für die Gruppe (max. 60 Zeichen)',
@@ -644,55 +715,63 @@ const I18N = {
   en: {
     title: 'BLUnion – Spell Status Companion',
     h1: 'BLUnion – Spell Status Companion',
-    subtitle: 'Generates and reads the same sync code as the Dalamud plugin (prefix <code class="inline">BLU:</code>). Runs entirely in your browser, nothing is sent to a server.',
-    h2Export: '1. Export your own status',
+    subtitle: "Keep track of your Blue Mage spells and compare them with your group. Data is only sent to the server if you use the Group Finder.",
+    tabSpells: "My spells",
+    tabCompare: "Comparison",
+    tabFinder: "Group Finder",
+    ownCodeSummary: "Already have a code from the plugin? Load it here",
+    btnLoadOwnCode: "Load my code",
+    ownCodeHeader: "Your code",
+    ownCodeHint: "Send it to your party members. They can paste it in the plugin or here under “Comparison”.",
     labelCharName: 'Character name',
     charNamePlaceholder: 'e.g. Y\'shtola Rhul',
     filterPlaceholder: 'Name or # (e.g. 58, #058, a)...',
     count: (n, total) => `${n} / ${total} learned`,
-    btnGenerate: 'Generate code',
     btnCheckAll: 'Check all',
     btnUncheckAll: 'Uncheck all',
-    exportOutputPlaceholder: 'Generated code will appear here...',
-    btnCopy: 'Copy to clipboard',
-    h2Import: '2. Import a party member\'s code',
+    exportOutputPlaceholder: "Enter your name and tick your spells, then your code appears here.",
+    btnCopy: "Copy code",
+    errOwnIncomplete: "Enter your name and tick your spells first.",
+    labelImportCode: "A party member's code (starts with BLU:)",
     labelCode: 'Code (starts with BLU:)',
-    btnImport: 'Import & show',
-    hint: 'Compatibility note: uses the browser\'s native <code class="inline">CompressionStream</code>/<code class="inline">DecompressionStream</code> API (gzip). Works in current versions of Chrome, Edge, Firefox and Safari. If your browser doesn\'t support it, the page will tell you directly. Spell icons are hotlinked from xivapi.com, not hosted here.',
-    errNoName: 'Please enter a character name.',
-    okGenerated: (n) => `Code generated (${n} spells).`,
+    btnImport: "Add to comparison",
+    errIsOwnCode: "That's your own code. You're already in the comparison.",
+    youSuffix: " (you)",
+    youName: "You",
+    hint: "Your name, world and spells are saved in this browser. Spell icons are loaded from xivapi.com.",
     errGeneric: (m) => `Error: ${m}`,
-    okCopied: 'Copied to clipboard.',
+    okCopied: "Code copied.",
     errPrefix: 'Unknown code format (missing "BLU:" prefix).',
     okImported: (name, n, total) => `${name}: ${n} / ${total} spells learned.`,
-    labelMissing: (n) => `Missing spells (${n}):`,
     errImportFailed: (m) => `Import failed: ${m}`,
     unnamed: '(unnamed)',
     kofi: 'Support on Ko-fi',
-    h2Group: '3. Group comparison',
-    groupEmptyHint: 'No group members yet. Add your own selection above, or import codes from party members - both are added here automatically.',
-    btnAddToGroup: 'Add to group',
-    btnClearGroup: 'Clear group',
+    groupEmptyHint: "Nobody in the comparison yet. Paste a party member's code above. You are included automatically once you have ticked spells under “My spells”.",
+    btnClearGroup: "Remove party members",
     groupFilterPlaceholder: 'Search a spell in the group (name or #)...',
-    groupMissingLabel: (n) => `Missing (${n}):`,
-    groupKnownLabel: (n) => `Known (${n}):`,
+    groupMissingFilters: { some: "Missing for someone", most: "Missing for most", all: "Missing for all", any: "All spells" },
+    groupNoMatchingSpells: "No matching spells.",
+    columnSpell: "Spell",
+    groupMissing: "missing",
+    groupKnown: "learned",
     groupMemberCount: (n, total) => `${n} / ${total}`,
     removeMember: 'Remove',
-    addedToGroup: (name) => `Added ${name} to the group.`,
+    addedToGroup: (name) => `Added ${name} to the comparison.`,
     hideTotems: 'Hide totems',
     sortUrgency: 'Sort: Urgency',
     sortOrder: 'Sort: Spellbook #',
     sortName: 'Sort: Name (A-Z)',
     sortStars: 'Sort: Stars (hardest first)',
-    h2GroupFinder: '4. Group Finder',
-    gfIntro: 'Publishes your status to the same server as the Dalamud plugin (Live-Sync) - others can then find you in the group finder without exchanging codes. Uses the same BLU: code as under "2." above to read name + spell status.',
+    gfIntro: "Publish your entry so others on your data center can find you. It expires after 24 hours. If you use the plugin, publish from there instead.",
+    gfOwnSummaryFormat: (name, world, n, total) => `${name} (${world}), ${n} / ${total} learned`,
+    gfOwnIncomplete: "First enter your name, world and spells under “My spells”.",
+    btnGfEditOwn: "Edit",
     gfModerationHint: 'Character names are not verified. You can report abuse on Discord:',
     discordLinkLabel: 'Discord',
     gfErrNameTaken: 'A profile already exists for this character. If it isn\'t yours, please let us know on Discord:',
     errInvalidCharName: (name) => `Invalid character name "${name}" - expected first and last name in Latin letters (2-15 characters each, ' and - allowed), at most 21 characters in total.`,
     gfMyEntryHeader: 'My entry',
     gfLabelWorld: 'World',
-    gfWorldPlaceholder: 'e.g. Gilgamesh',
     gfVisibleLabel: 'Visible in group finder',
     gfTags: { morning: 'Morning', afternoon: 'Afternoon', evening: 'Evening', weekend: 'Weekend', flexible: 'Flexible' },
     gfLabelNote: 'Note (max. 60 characters)',
@@ -701,14 +780,13 @@ const I18N = {
     btnGfPublish: 'Publish',
     btnGfUpdate: 'Update',
     btnGfDelete: 'Delete profile',
-    gfDecodedAs: (name) => `Detected as: ${name}`,
-    gfErrNoWorld: 'Please enter a world.',
+    gfErrNoWorld: 'Please select a world.',
     gfErrNoCode: 'Please enter a valid BLU: code first.',
     gfOkPublished: (name) => `${name}: profile published to the group finder.`,
     gfErrPublishFailed: (m) => `Publishing failed: ${m}`,
     gfOkDeleted: (name) => `${name}: profile deleted.`,
     gfErrDeleteFailed: (m) => `Deletion failed: ${m}`,
-    gfOthersHeader: 'Other players',
+    gfOthersHeader: "Find players",
     gfLabelDataCenter: 'Data center',
     gfDataCenterPlaceholder: '– select –',
     btnGfRefresh: 'Refresh',
@@ -724,7 +802,7 @@ const I18N = {
     tellCopied: (cmd) => `Copied "${cmd}" to the clipboard - paste it into the chat.`,
     tellCopyFailed: (cmd) => `Could not copy - please copy it yourself: ${cmd}`,
     groupsHeader: 'Groups',
-    groupsIntro: 'Publishes a multi-member group listing to the same server as the Dalamud plugin - others can then find the whole group in the group finder. Members are added via their BLU: codes, just like the group comparison above.',
+    groupsIntro: 'Publishes a multi-member group listing to the same server as the Dalamud plugin - others can then find the whole group in the group finder. Members are added via their BLU: codes, just like in the comparison.',
     btnGroupsViewPublish: 'Publish',
     btnGroupsViewBrowse: 'Browse',
     groupsAddMembersHeader: 'Add members',
@@ -756,55 +834,63 @@ const I18N = {
   fr: {
     title: 'BLUnion – Compagnon de statut des sorts',
     h1: 'BLUnion – Compagnon de statut des sorts',
-    subtitle: 'Génère et lit le même code de synchronisation que le plugin Dalamud (préfixe <code class="inline">BLU:</code>). Fonctionne entièrement dans le navigateur, rien n\'est envoyé à un serveur.',
-    h2Export: '1. Exporter son propre statut',
+    subtitle: "Garde une trace de tes sorts de mage bleu et compare-les avec ton groupe. Rien n'est envoyé au serveur, sauf si tu utilises la recherche de groupe.",
+    tabSpells: "Mes sorts",
+    tabCompare: "Comparaison",
+    tabFinder: "Recherche de groupe",
+    ownCodeSummary: "Tu as déjà un code du plugin ? Charge-le ici",
+    btnLoadOwnCode: "Charger mon code",
+    ownCodeHeader: "Ton code",
+    ownCodeHint: "Envoie-le à tes coéquipiers. Ils peuvent le coller dans le plugin ou ici sous « Comparaison ».",
     labelCharName: 'Nom du personnage',
     charNamePlaceholder: 'ex. Y\'shtola Rhul',
     filterPlaceholder: 'Nom ou n° (ex. 58, #058, a)...',
     count: (n, total) => `${n} / ${total} appris`,
-    btnGenerate: 'Générer le code',
     btnCheckAll: 'Tout cocher',
     btnUncheckAll: 'Tout décocher',
-    exportOutputPlaceholder: 'Le code généré apparaîtra ici...',
-    btnCopy: 'Copier dans le presse-papiers',
-    h2Import: '2. Importer le code d\'un coéquipier',
+    exportOutputPlaceholder: "Entre ton nom et coche tes sorts, ton code apparaîtra ici.",
+    btnCopy: "Copier le code",
+    errOwnIncomplete: "Entre d'abord ton nom et coche tes sorts.",
+    labelImportCode: "Code d'un coéquipier (commence par BLU:)",
     labelCode: 'Code (commence par BLU:)',
-    btnImport: 'Importer et afficher',
-    hint: 'Remarque de compatibilité : utilise l\'API native <code class="inline">CompressionStream</code>/<code class="inline">DecompressionStream</code> du navigateur (gzip). Fonctionne avec les versions actuelles de Chrome, Edge, Firefox et Safari. Si votre navigateur ne le prend pas en charge, la page vous le signalera directement. Les icônes des sorts sont chargées depuis xivapi.com, pas hébergées ici.',
-    errNoName: 'Veuillez entrer un nom de personnage.',
-    okGenerated: (n) => `Code généré (${n} sorts).`,
+    btnImport: "Ajouter à la comparaison",
+    errIsOwnCode: "C'est ton propre code. Tu es déjà dans la comparaison.",
+    youSuffix: " (toi)",
+    youName: "Toi",
+    hint: "Ton nom, ton monde et tes sorts sont enregistrés dans ce navigateur. Les icônes des sorts sont chargées depuis xivapi.com.",
     errGeneric: (m) => `Erreur : ${m}`,
-    okCopied: 'Copié dans le presse-papiers.',
+    okCopied: "Code copié.",
     errPrefix: 'Format de code inconnu (préfixe "BLU:" manquant).',
     okImported: (name, n, total) => `${name} : ${n} / ${total} sorts appris.`,
-    labelMissing: (n) => `Sorts manquants (${n}) :`,
     errImportFailed: (m) => `Échec de l'import : ${m}`,
     unnamed: '(sans nom)',
     kofi: 'Soutenir sur Ko-fi',
-    h2Group: '3. Comparaison de groupe',
-    groupEmptyHint: "Aucun membre de groupe pour l'instant. Ajoutez votre propre sélection ci-dessus, ou importez les codes des coéquipiers - les deux sont ajoutés ici automatiquement.",
-    btnAddToGroup: 'Ajouter au groupe',
-    btnClearGroup: 'Vider le groupe',
+    groupEmptyHint: "Personne dans la comparaison pour l'instant. Colle le code d'un coéquipier ci-dessus. Tu es inclus automatiquement dès que tu as coché des sorts sous « Mes sorts ».",
+    btnClearGroup: "Retirer les coéquipiers",
     groupFilterPlaceholder: 'Rechercher un sort dans le groupe (nom ou n°)...',
-    groupMissingLabel: (n) => `Manquant (${n}) :`,
-    groupKnownLabel: (n) => `Connu (${n}) :`,
+    groupMissingFilters: { some: "Manque à quelqu'un", most: "Manque à la majorité", all: "Manque à tous", any: "Tous les sorts" },
+    groupNoMatchingSpells: "Aucun sort correspondant.",
+    columnSpell: "Sort",
+    groupMissing: "manquant",
+    groupKnown: "appris",
     groupMemberCount: (n, total) => `${n} / ${total}`,
     removeMember: 'Retirer',
-    addedToGroup: (name) => `${name} ajouté au groupe.`,
+    addedToGroup: (name) => `${name} ajouté à la comparaison.`,
     hideTotems: 'Masquer les totems',
     sortUrgency: 'Trier : urgence',
     sortOrder: 'Trier : n° de grimoire',
     sortName: 'Trier : nom (A-Z)',
     sortStars: 'Trier : étoiles (difficile d\'abord)',
-    h2GroupFinder: '4. Recherche de groupe',
-    gfIntro: 'Publie ton statut sur le même serveur que le plugin Dalamud (synchro en direct) - les autres peuvent alors te trouver dans la recherche de groupe sans échanger de codes. Utilise le même code BLU: que sous « 2. » ci-dessus pour lire nom + statut de sorts.',
+    gfIntro: "Publie ton entrée pour que les autres joueurs de ton centre de données te trouvent. Elle expire après 24 heures. Si tu utilises le plugin, publie plutôt depuis celui-ci.",
+    gfOwnSummaryFormat: (name, world, n, total) => `${name} (${world}), ${n} / ${total} appris`,
+    gfOwnIncomplete: "Indique d'abord ton nom, ton monde et tes sorts sous « Mes sorts ».",
+    btnGfEditOwn: "Modifier",
     gfModerationHint: 'Les noms de personnage ne sont pas vérifiés. Tu peux signaler les abus sur Discord :',
     discordLinkLabel: 'Discord',
     gfErrNameTaken: 'Un profil existe déjà pour ce personnage. S\'il n\'est pas à toi, signale-le sur Discord :',
     errInvalidCharName: (name) => `Nom de personnage invalide « ${name} » - prénom et nom attendus en lettres latines (2 à 15 caractères chacun, ' et - autorisés), 21 caractères au maximum.`,
     gfMyEntryHeader: 'Mon entrée',
     gfLabelWorld: 'Monde',
-    gfWorldPlaceholder: 'ex. Gilgamesh',
     gfVisibleLabel: 'Visible dans la recherche de groupe',
     gfTags: { morning: 'Matin', afternoon: 'Après-midi', evening: 'Soir', weekend: 'Week-end', flexible: 'Flexible' },
     gfLabelNote: 'Note (60 caractères max.)',
@@ -813,14 +899,13 @@ const I18N = {
     btnGfPublish: 'Publier',
     btnGfUpdate: 'Mettre à jour',
     btnGfDelete: 'Supprimer le profil',
-    gfDecodedAs: (name) => `Détecté comme : ${name}`,
-    gfErrNoWorld: 'Veuillez entrer un monde.',
+    gfErrNoWorld: 'Veuillez choisir un monde.',
     gfErrNoCode: 'Veuillez d\'abord entrer un code BLU: valide.',
     gfOkPublished: (name) => `${name} : profil publié dans la recherche de groupe.`,
     gfErrPublishFailed: (m) => `Échec de la publication : ${m}`,
     gfOkDeleted: (name) => `${name} : profil supprimé.`,
     gfErrDeleteFailed: (m) => `Échec de la suppression : ${m}`,
-    gfOthersHeader: 'Autres joueurs',
+    gfOthersHeader: "Trouver des joueurs",
     gfLabelDataCenter: 'Data center',
     gfDataCenterPlaceholder: '– sélectionner –',
     btnGfRefresh: 'Actualiser',
@@ -836,7 +921,7 @@ const I18N = {
     tellCopied: (cmd) => `"${cmd}" copié dans le presse-papiers - colle-le dans le chat.`,
     tellCopyFailed: (cmd) => `Copie impossible - copie-le toi-même : ${cmd}`,
     groupsHeader: 'Groupes',
-    groupsIntro: 'Publie une liste de groupe à plusieurs membres sur le même serveur que le plugin Dalamud - les autres peuvent alors trouver tout le groupe dans la recherche de groupe. Les membres sont ajoutés via leurs codes BLU:, comme pour la comparaison de groupe ci-dessus.',
+    groupsIntro: 'Publie une liste de groupe à plusieurs membres sur le même serveur que le plugin Dalamud - les autres peuvent alors trouver tout le groupe dans la recherche de groupe. Les membres sont ajoutés via leurs codes BLU:, comme pour la comparaison.',
     btnGroupsViewPublish: 'Publier',
     btnGroupsViewBrowse: 'Parcourir',
     groupsAddMembersHeader: 'Ajouter des membres',
@@ -868,55 +953,63 @@ const I18N = {
   ja: {
     title: 'BLUnion – スペルステータス・コンパニオン',
     h1: 'BLUnion – スペルステータス・コンパニオン',
-    subtitle: 'Dalamudプラグインと同じ同期コード（接頭辞 <code class="inline">BLU:</code>）を生成・読み込みします。すべてブラウザ内で完結し、サーバーには何も送信されません。',
-    h2Export: '1. 自分のステータスをエクスポート',
+    subtitle: "青魔道士の習得スペルを記録し、グループと比較できます。サーバーにデータが送信されるのは、グループファインダーを使用する場合のみです。",
+    tabSpells: "自分のスペル",
+    tabCompare: "比較",
+    tabFinder: "グループファインダー",
+    ownCodeSummary: "プラグインのコードをお持ちですか？ここから読み込めます",
+    btnLoadOwnCode: "自分のコードを読み込む",
+    ownCodeHeader: "あなたのコード",
+    ownCodeHint: "パーティメンバーに送ってください。プラグイン、またはこのサイトの「比較」に貼り付けて使います。",
     labelCharName: 'キャラクター名',
     charNamePlaceholder: '例：Y\'shtola Rhul',
     filterPlaceholder: '名前または番号（例：58、#058、a）...',
     count: (n, total) => `${n} / ${total} 習得済み`,
-    btnGenerate: 'コードを生成',
     btnCheckAll: 'すべて選択',
     btnUncheckAll: 'すべて解除',
-    exportOutputPlaceholder: '生成されたコードがここに表示されます...',
-    btnCopy: 'クリップボードにコピー',
-    h2Import: '2. パーティメンバーのコードをインポート',
+    exportOutputPlaceholder: "名前を入力し、習得済みのスペルにチェックを入れると、ここにコードが表示されます。",
+    btnCopy: "コードをコピー",
+    errOwnIncomplete: "先に名前を入力し、習得済みのスペルにチェックを入れてください。",
+    labelImportCode: "パーティメンバーのコード（BLU: で始まります）",
     labelCode: 'コード（BLU:で始まる）',
-    btnImport: 'インポートして表示',
-    hint: '互換性について：ブラウザ標準の <code class="inline">CompressionStream</code>/<code class="inline">DecompressionStream</code> API（gzip）を使用しています。最新版のChrome、Edge、Firefox、Safariで動作します。対応していない場合はページ上に直接表示されます。スペルアイコンはxivapi.comからホットリンクされており、当サイトではホストしていません。',
-    errNoName: 'キャラクター名を入力してください。',
-    okGenerated: (n) => `コードを生成しました（${n}個のスペル）。`,
+    btnImport: "比較に追加",
+    errIsOwnCode: "これはあなた自身のコードです。すでに比較に含まれています。",
+    youSuffix: "（自分）",
+    youName: "自分",
+    hint: "名前、ワールド、スペルはこのブラウザに保存されます。スペルのアイコンは xivapi.com から読み込まれます。",
     errGeneric: (m) => `エラー：${m}`,
-    okCopied: 'クリップボードにコピーしました。',
+    okCopied: "コードをコピーしました。",
     errPrefix: '不明なコード形式です（"BLU:"接頭辞がありません）。',
     okImported: (name, n, total) => `${name}：${n} / ${total} 個のスペルを習得済み。`,
-    labelMissing: (n) => `未習得のスペル（${n}個）：`,
     errImportFailed: (m) => `インポート失敗：${m}`,
     unnamed: '（名前なし）',
     kofi: 'Ko-fiで応援する',
-    h2Group: '3. グループ比較',
-    groupEmptyHint: 'まだグループメンバーがいません。上の自分の選択を追加するか、パーティメンバーのコードをインポートしてください - どちらも自動的にここに追加されます。',
-    btnAddToGroup: 'グループに追加',
-    btnClearGroup: 'グループをクリア',
+    groupEmptyHint: "比較対象がまだいません。上にパーティメンバーのコードを貼り付けてください。「自分のスペル」でチェックを入れると、自分も自動的に含まれます。",
+    btnClearGroup: "メンバーを全員削除",
     groupFilterPlaceholder: 'グループ内のスペルを検索（名前または番号）...',
-    groupMissingLabel: (n) => `未習得（${n}）：`,
-    groupKnownLabel: (n) => `習得済み（${n}）：`,
+    groupMissingFilters: { some: "誰かが未習得", most: "過半数が未習得", all: "全員が未習得", any: "すべてのスペル" },
+    groupNoMatchingSpells: "該当するスペルはありません。",
+    columnSpell: "スペル",
+    groupMissing: "未習得",
+    groupKnown: "習得済み",
     groupMemberCount: (n, total) => `${n} / ${total}`,
     removeMember: '削除',
-    addedToGroup: (name) => `${name} をグループに追加しました。`,
+    addedToGroup: (name) => `${name} を比較に追加しました。`,
     hideTotems: 'トーテムを非表示',
     sortUrgency: '並び替え：緊急度',
     sortOrder: '並び替え：スペルブック番号',
     sortName: '並び替え：名前（A-Z）',
     sortStars: '並び替え：星（難しい順）',
-    h2GroupFinder: '4. グループファインダー',
-    gfIntro: 'Dalamudプラグイン（ライブ同期）と同じサーバーにあなたの状況を公開します - コードを交換しなくても、他のプレイヤーがグループファインダーであなたを見つけられるようになります。名前とスペル状況の読み込みには上の「2.」と同じBLU:コードを使用します。',
+    gfIntro: "登録内容を公開すると、同じデータセンターの他のプレイヤーに見つけてもらえます。24時間で期限切れになります。プラグインをお使いの場合は、プラグインから公開してください。",
+    gfOwnSummaryFormat: (name, world, n, total) => `${name}（${world}）、${n} / ${total} 習得済み`,
+    gfOwnIncomplete: "先に「自分のスペル」で名前、ワールド、スペルを入力してください。",
+    btnGfEditOwn: "編集",
     gfModerationHint: 'キャラクター名は検証されていません。不正利用はDiscordで報告できます：',
     discordLinkLabel: 'Discord',
     gfErrNameTaken: 'このキャラクターのプロフィールは既に存在します。あなたのものでない場合は、Discordでお知らせください：',
     errInvalidCharName: (name) => `キャラクター名「${name}」は無効です - 名と姓をアルファベットで入力してください（各2〜15文字、' と - も可、合計21文字まで）。FFXIVのキャラクター名は日本語サーバーでもアルファベットです。`,
     gfMyEntryHeader: '自分の登録内容',
     gfLabelWorld: 'ワールド',
-    gfWorldPlaceholder: '例：Gilgamesh',
     gfVisibleLabel: 'グループファインダーに表示する',
     gfTags: { morning: '朝', afternoon: '昼', evening: '夜', weekend: '週末', flexible: '柔軟' },
     gfLabelNote: 'メモ（最大60文字）',
@@ -925,14 +1018,13 @@ const I18N = {
     btnGfPublish: '公開',
     btnGfUpdate: '更新',
     btnGfDelete: 'プロフィールを削除',
-    gfDecodedAs: (name) => `検出: ${name}`,
-    gfErrNoWorld: 'ワールドを入力してください。',
+    gfErrNoWorld: 'ワールドを選択してください。',
     gfErrNoCode: '先に有効なBLU:コードを入力してください。',
     gfOkPublished: (name) => `${name}: プロフィールをグループファインダーに公開しました。`,
     gfErrPublishFailed: (m) => `公開に失敗しました：${m}`,
     gfOkDeleted: (name) => `${name}: プロフィールを削除しました。`,
     gfErrDeleteFailed: (m) => `削除に失敗しました：${m}`,
-    gfOthersHeader: '他プレイヤー',
+    gfOthersHeader: "プレイヤーを探す",
     gfLabelDataCenter: 'データセンター',
     gfDataCenterPlaceholder: '－選択－',
     btnGfRefresh: '更新',
@@ -948,7 +1040,7 @@ const I18N = {
     tellCopied: (cmd) => `「${cmd}」をクリップボードにコピーしました。チャットに貼り付けてください。`,
     tellCopyFailed: (cmd) => `コピーできませんでした。手動でコピーしてください: ${cmd}`,
     groupsHeader: 'グループ',
-    groupsIntro: 'Dalamudプラグインと同じサーバーに複数人のグループ登録を公開します - 他のプレイヤーはグループファインダーでグループ全体を見つけられるようになります。メンバーは上のグループ比較と同様、BLU:コードで追加します。',
+    groupsIntro: 'Dalamudプラグインと同じサーバーに複数人のグループ登録を公開します - 他のプレイヤーはグループファインダーでグループ全体を見つけられるようになります。メンバーは比較と同様、BLU:コードで追加します。',
     btnGroupsViewPublish: '公開',
     btnGroupsViewBrowse: '検索',
     groupsAddMembersHeader: 'メンバーを追加',
@@ -996,23 +1088,26 @@ function applyStaticTexts() {
   const s = t();
   document.getElementById('pageTitle').textContent = s.title;
   document.getElementById('txt_h1').textContent = s.h1;
-  document.getElementById('txt_subtitle').innerHTML = s.subtitle;
-  document.getElementById('txt_h2_export').textContent = s.h2Export;
+  document.getElementById('txt_subtitle').textContent = s.subtitle;
   document.getElementById('txt_label_charname').textContent = s.labelCharName;
+  document.getElementById('tab_spells').textContent = s.tabSpells;
+  document.getElementById('tab_finder').textContent = s.tabFinder;
+  document.getElementById('txt_ownCode_summary').textContent = s.ownCodeSummary;
+  document.getElementById('btn_loadOwnCode').textContent = s.btnLoadOwnCode;
+  document.getElementById('txt_ownCode_header').textContent = s.ownCodeHeader;
+  document.getElementById('txt_ownCode_hint').textContent = s.ownCodeHint;
   document.getElementById('charName').placeholder = s.charNamePlaceholder;
+  document.getElementById('txt_label_charworld').textContent = s.gfLabelWorld;
+  fillWorldSelect('charWorld');
   document.getElementById('filterExport').placeholder = s.filterPlaceholder;
-  document.getElementById('btn_generate').textContent = s.btnGenerate;
   document.getElementById('btn_checkall').textContent = s.btnCheckAll;
   document.getElementById('btn_uncheckall').textContent = s.btnUncheckAll;
   document.getElementById('exportOutput').placeholder = s.exportOutputPlaceholder;
   document.getElementById('btn_copy').textContent = s.btnCopy;
-  document.getElementById('txt_h2_import').textContent = s.h2Import;
-  document.getElementById('txt_label_code').textContent = s.labelCode;
+  document.getElementById('txt_label_code').textContent = s.labelImportCode;
   document.getElementById('btn_import').textContent = s.btnImport;
-  document.getElementById('txt_hint').innerHTML = s.hint;
+  document.getElementById('txt_hint').textContent = s.hint;
   document.getElementById('txt_kofi').textContent = s.kofi;
-  document.getElementById('txt_h2_group').textContent = s.h2Group;
-  document.getElementById('btn_addToGroup').textContent = s.btnAddToGroup;
   document.getElementById('btn_clearGroup').textContent = s.btnClearGroup;
   document.getElementById('filterGroup').placeholder = s.groupFilterPlaceholder;
   document.getElementById('txt_hideTotems').textContent = s.hideTotems;
@@ -1021,6 +1116,9 @@ function applyStaticTexts() {
   sortSelect.options[1].textContent = s.sortOrder;
   sortSelect.options[2].textContent = s.sortName;
   sortSelect.options[3].textContent = s.sortStars;
+  document.querySelectorAll('#groupMissingFilters button').forEach(button => {
+    button.textContent = s.groupMissingFilters[button.dataset.filter];
+  });
   document.documentElement.lang = currentLang;
   updateExportCount();
   renderGroup();
@@ -1061,13 +1159,12 @@ function buildList(containerId, filterInputId) {
       <img class="spell-icon" src="${iconUrl(s.iconId)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
       <span class="spell-name" data-role="name"></span>
       <span class="stars">${starString(s.stars)}</span>
-      <span class="spell-id">#${s.id}</span>
     `;
     container.appendChild(row);
   });
   refreshSpellNames(containerId);
   document.getElementById(filterInputId).addEventListener('input', (e) => applyFilter(container, e.target.value));
-  container.addEventListener('change', updateExportCount);
+  container.addEventListener('change', onOwnCharacterChanged);
 }
 
 function refreshSpellNames(containerId) {
@@ -1104,14 +1201,115 @@ function updateExportCount() {
 
 function checkAll(value) {
   document.querySelectorAll('#exportList input[type=checkbox]').forEach(cb => cb.checked = value);
-  updateExportCount();
+  onOwnCharacterChanged();
 }
 
-// --- Gruppenvergleich ---
-// group: Array von { name, learned: Set<number> }. Wird sowohl durch
-// manuelles Hinzufügen der eigenen Auswahl als auch automatisch beim
-// Importieren eines Codes befüllt.
+// --- Eigener Charakter (Reiter "Meine Spells") ---
+// Einzige Quelle für die eigenen Daten: Code, Vergleich und Gruppenfinder lesen alle von hier.
+const OWN_CHARACTER_STORAGE_KEY = 'blunion_own_character';
+
+function getOwnCharacter() {
+  return {
+    name: document.getElementById('charName').value.trim(),
+    world: document.getElementById('charWorld').value,
+    learned: new Set(Array.from(document.querySelectorAll('#exportList input[type=checkbox]:checked'))
+      .map(cb => parseInt(cb.dataset.id, 10))),
+  };
+}
+
+// Nicht angegebene Felder bleiben unverändert (ein Code enthält z.B. keine Welt).
+function setOwnCharacter({ name, world, learned }) {
+  if (name !== undefined) document.getElementById('charName').value = name;
+  if (world !== undefined) document.getElementById('charWorld').value = world;
+  if (learned !== undefined) {
+    document.querySelectorAll('#exportList input[type=checkbox]').forEach(cb => {
+      cb.checked = learned.has(parseInt(cb.dataset.id, 10));
+    });
+  }
+  onOwnCharacterChanged();
+}
+
+function onOwnCharacterChanged() {
+  saveOwnCharacter();
+  updateExportCount();
+  updateOwnCode();
+  updateCompareTabLabel();
+  gfUpdateMyEntryPreview();
+}
+
+// localStorage kann gesperrt sein (z.B. strenger Privatmodus) - die Seite funktioniert dann ohne Merken.
+function saveOwnCharacter() {
+  const { name, world, learned } = getOwnCharacter();
+  try {
+    if (!name && !world && learned.size === 0) localStorage.removeItem(OWN_CHARACTER_STORAGE_KEY);
+    else localStorage.setItem(OWN_CHARACTER_STORAGE_KEY, JSON.stringify({ name, world, spellIds: [...learned] }));
+  } catch { /* siehe oben */ }
+}
+
+function restoreOwnCharacter() {
+  try {
+    const stored = JSON.parse(localStorage.getItem(OWN_CHARACTER_STORAGE_KEY));
+    if (!stored) return;
+    setOwnCharacter({
+      name: String(stored.name || ''),
+      world: String(stored.world || ''),
+      learned: new Set(Array.isArray(stored.spellIds) ? stored.spellIds : []),
+    });
+  } catch { /* unlesbarer Eintrag: leer starten */ }
+}
+
+function updateOwnCode() {
+  const { name, learned } = getOwnCharacter();
+  document.getElementById('exportOutput').value = name && learned.size > 0 ? encodeCompact(name, learned) : '';
+  document.getElementById('exportStatus').textContent = '';
+}
+
+// --- Reiter ---
+const TABS = ['spells', 'compare', 'finder'];
+
+function showTab(tab) {
+  TABS.forEach(id => {
+    document.getElementById(`panel_${id}`).style.display = id === tab ? '' : 'none';
+    const button = document.getElementById(`tab_${id}`);
+    if (id === tab) button.setAttribute('aria-current', 'page');
+    else button.removeAttribute('aria-current');
+  });
+  // Im Hash, damit Neuladen und Links im selben Reiter landen.
+  history.replaceState(null, '', `#${tab}`);
+
+  if (tab === 'compare') renderGroup();
+  if (tab === 'finder') {
+    gfPreselectDataCenter();
+    if (GROUPS_ENABLED) groupsRenderTargetSpellList();
+  }
+}
+
+function showTabFromHash() {
+  const tab = location.hash.slice(1);
+  showTab(TABS.includes(tab) ? tab : 'spells');
+}
+
+function updateCompareTabLabel() {
+  const count = getComparisonMembers().length;
+  document.getElementById('tab_compare').textContent = t().tabCompare + (count > 0 ? ` (${count})` : '');
+}
+
+// --- Vergleich ---
+// group: Array von { name, learned: Set<number> } - nur die Mitspieler (Code-Import, Gruppenfinder).
+// Der eigene Charakter kommt beim Anzeigen automatisch dazu, siehe getComparisonMembers.
 let group = [];
+
+function isOwnName(name) {
+  const own = getOwnCharacter();
+  return own.learned.size > 0 && own.name !== '' && own.name.toLowerCase() === name.toLowerCase();
+}
+
+function getComparisonMembers() {
+  const own = getOwnCharacter();
+  const others = group.filter(m => !isOwnName(m.name));
+  if (own.learned.size === 0) return others;
+  return [{ name: own.name ? own.name + t().youSuffix : t().youName, learned: own.learned, isOwn: true }, ...others];
+}
 
 // Zwischengespeichertes Rohergebnis des letzten GET /profiles/browse-Aufrufs (siehe gfBrowse) -
 // erlaubt applyGroupFinderTexts(), die Liste bei einem Sprachwechsel mit übersetzten Tags neu zu
@@ -1128,22 +1326,6 @@ function addOrUpdateGroupMember(name, learnedSet) {
   }
 }
 
-function addOwnSelectionToGroup() {
-  const name = document.getElementById('charName').value.trim();
-  const statusEl = document.getElementById('exportStatus');
-  if (!name) {
-    statusEl.className = 'status-msg error';
-    statusEl.textContent = t().errNoName;
-    return;
-  }
-  const ids = Array.from(document.querySelectorAll('#exportList input[type=checkbox]:checked'))
-    .map(cb => parseInt(cb.dataset.id, 10));
-  addOrUpdateGroupMember(name, new Set(ids));
-  statusEl.className = 'status-msg ok';
-  statusEl.textContent = t().addedToGroup(name);
-  renderGroup();
-}
-
 function removeGroupMember(name) {
   group = group.filter(m => m.name !== name);
   renderGroup();
@@ -1155,24 +1337,30 @@ function clearGroup() {
 }
 
 function renderGroup() {
+  const members = getComparisonMembers();
+  updateCompareTabLabel();
   const emptyHint = document.getElementById('txt_group_empty_hint');
   const membersList = document.getElementById('groupMembersList');
   const toolbar = document.getElementById('groupToolbar');
   const tableEl = document.getElementById('groupTable');
 
-  if (group.length === 0) {
+  if (members.length === 0) {
     emptyHint.style.display = '';
     emptyHint.textContent = t().groupEmptyHint;
     membersList.innerHTML = '';
     toolbar.style.display = 'none';
+    document.getElementById('groupMissingFilters').style.display = 'none';
+    document.getElementById('groupTotemRow').style.display = 'none';
     tableEl.style.display = 'none';
     return;
   }
 
   emptyHint.style.display = 'none';
   toolbar.style.display = 'flex';
+  document.getElementById('groupMissingFilters').style.display = '';
   document.getElementById('groupTotemRow').style.display = 'flex';
   tableEl.style.display = '';
+  document.getElementById('btn_clearGroup').style.display = group.length > 0 ? '' : 'none';
 
   // Mitgliederliste als Chips - über createElement/textContent statt innerHTML gebaut, weil
   // m.name aus Import/Gruppenfinder-Browse (also letztlich vom Worker) stammt und nicht
@@ -1180,7 +1368,7 @@ function renderGroup() {
   // Gruppenfinder-Browse-Buttons (siehe gfRenderBrowseResults) über eine Closure statt ein
   // Inline-HTML-Attribut.
   membersList.innerHTML = '';
-  group.forEach(m => {
+  members.forEach(m => {
     const chip = document.createElement('div');
     chip.className = 'group-member';
 
@@ -1188,12 +1376,16 @@ function renderGroup() {
     label.textContent = `${m.name} (${t().groupMemberCount(m.learned.size, SPELLS.length)})`;
     chip.appendChild(label);
 
-    const removeBtn = document.createElement('button');
-    removeBtn.type = 'button';
-    removeBtn.title = t().removeMember;
-    removeBtn.textContent = '✕';
-    removeBtn.addEventListener('click', () => removeGroupMember(m.name));
-    chip.appendChild(removeBtn);
+    if (!m.isOwn) {
+      const removeBtn = document.createElement('button');
+      removeBtn.type = 'button';
+      removeBtn.title = t().removeMember;
+      removeBtn.textContent = '✕';
+      removeBtn.addEventListener('click', () => removeGroupMember(m.name));
+      chip.appendChild(removeBtn);
+    } else {
+      chip.style.paddingRight = '14px';
+    }
 
     membersList.appendChild(chip);
   });
@@ -1201,7 +1393,30 @@ function renderGroup() {
   renderGroupTable(document.getElementById('filterGroup').value);
 }
 
+// "some" = fehlt mindestens einem, "most" = mehr als der Hälfte, "all" = allen, "any" = ohne Filter.
+// Schwellen wie bei der Zeilenfärbung im Plugin (HighlightRowByUrgency).
+const GROUP_MISSING_FILTERS = {
+  some: (missingCount) => missingCount > 0,
+  most: (missingCount, memberCount) => missingCount > memberCount / 2,
+  all: (missingCount, memberCount) => missingCount === memberCount,
+  any: () => true,
+};
+let groupMissingFilter = 'some';
+
+function setGroupMissingFilter(filter) {
+  groupMissingFilter = filter;
+  renderGroupTable(document.getElementById('filterGroup').value);
+}
+
+// Bei einer Person sind "jemand", "die meisten" und "alle" dasselbe, bei zweien "die meisten" und "alle".
+function isGroupMissingFilterUseful(filter, memberCount) {
+  if (filter === 'most') return memberCount >= 3;
+  if (filter === 'all') return memberCount >= 2;
+  return true;
+}
+
 function renderGroupTable(filterRaw) {
+  const members = getComparisonMembers();
   const tableEl = document.getElementById('groupTable');
   tableEl.innerHTML = '';
 
@@ -1209,18 +1424,27 @@ function renderGroupTable(filterRaw) {
   const numMatch = raw.match(/^#?(\d+)$/);
   const hideTotems = document.getElementById('hideTotemsToggle').checked;
   const sortMode = document.getElementById('groupSortMode').value;
+  const missingCount = (sp) => members.filter(m => !m.learned.has(sp.id)).length;
+  const matchesMissingFilter = (sp, filter) => GROUP_MISSING_FILTERS[filter](missingCount(sp), members.length);
 
-  let visibleSpells = SPELLS.filter(sp => {
+  if (!isGroupMissingFilterUseful(groupMissingFilter, members.length)) groupMissingFilter = 'some';
+
+  const searchedSpells = SPELLS.filter(sp => {
     if (hideTotems && sp.isTotem) return false;
     if (raw === '') return true;
     if (numMatch) return sp.order === parseInt(numMatch[1], 10);
     return spellName(sp).toLowerCase().includes(raw.toLowerCase());
   });
 
-  // Dringlichkeit: Anzahl Gruppenmitglieder, denen der Spell fehlt (absteigend).
-  const missingCount = (sp) => group.filter(m => !m.learned.has(sp.id)).length;
+  document.querySelectorAll('#groupMissingFilters button').forEach(button => {
+    const filter = button.dataset.filter;
+    const count = searchedSpells.filter(sp => matchesMissingFilter(sp, filter)).length;
+    button.textContent = `${t().groupMissingFilters[filter]} (${count})`;
+    button.setAttribute('aria-pressed', String(filter === groupMissingFilter));
+    button.style.display = isGroupMissingFilterUseful(filter, members.length) ? '' : 'none';
+  });
 
-  visibleSpells = visibleSpells.slice().sort((a, b) => {
+  const visibleSpells = searchedSpells.filter(sp => matchesMissingFilter(sp, groupMissingFilter)).sort((a, b) => {
     switch (sortMode) {
       case 'order':
         return a.order - b.order;
@@ -1234,26 +1458,58 @@ function renderGroupTable(filterRaw) {
     }
   });
 
-  visibleSpells.forEach(sp => {
-    const missing = group.filter(m => !m.learned.has(sp.id)).map(m => m.name);
-    const known = group.filter(m => m.learned.has(sp.id)).map(m => m.name);
+  if (visibleSpells.length === 0) {
+    const hint = document.createElement('div');
+    hint.className = 'hint';
+    hint.textContent = t().groupNoMatchingSpells;
+    tableEl.appendChild(hint);
+    return;
+  }
 
-    const row = document.createElement('div');
+  // Namen stammen von anderen Spielern - nur über textContent/title setzen, nie über innerHTML.
+  const table = document.createElement('table');
+  const headRow = table.createTHead().insertRow();
+  const addHeader = (text, className = '') => {
+    const th = document.createElement('th');
+    th.scope = 'col';
+    th.className = className;
+    th.textContent = text;
+    headRow.appendChild(th);
+  };
+  addHeader(t().columnSpell, 'spell-cell');
+  addHeader('★');
+  members.forEach(m => addHeader(m.isOwn ? t().youName : m.name));
+
+  const body = table.createTBody();
+  visibleSpells.forEach(sp => {
+    const row = body.insertRow();
     row.className = 'group-row';
-    row.innerHTML = `
-      <div class="group-row-header">
+
+    const spellCell = document.createElement('th');
+    spellCell.scope = 'row';
+    spellCell.className = 'spell-cell';
+    spellCell.innerHTML = `
+      <div>
         <span class="spell-order">${orderLabel(sp.order)}</span>
         <img class="spell-icon" src="${iconUrl(sp.iconId)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
-        <span class="spell-name">${spellName(sp)}</span>
-        <span class="stars">${starString(sp.stars)}</span>
-      </div>
-      <div class="group-detail">
-        <span class="missing">${t().groupMissingLabel(missing.length)} ${missing.map(escapeHtml).join(', ') || '-'}</span><br>
-        <span class="known">${t().groupKnownLabel(known.length)} ${known.map(escapeHtml).join(', ') || '-'}</span>
-      </div>
-    `;
-    tableEl.appendChild(row);
+        <span>${spellName(sp)}</span>
+      </div>`;
+    row.appendChild(spellCell);
+
+    const starsCell = row.insertCell();
+    starsCell.className = 'stars';
+    starsCell.textContent = `${sp.stars} ★`;
+
+    members.forEach(m => {
+      const isKnown = m.learned.has(sp.id);
+      const cell = row.insertCell();
+      cell.className = isKnown ? 'known' : 'missing';
+      cell.textContent = isKnown ? '✓' : '✕';
+      cell.title = `${m.name}: ${isKnown ? t().groupKnown : t().groupMissing}`;
+      cell.setAttribute('aria-label', cell.title);
+    });
   });
+  tableEl.appendChild(table);
 }
 
 document.getElementById('filterGroup').addEventListener('input', (e) => renderGroupTable(e.target.value));
@@ -1348,13 +1604,13 @@ function encodeCompact(name, learnedIds) {
 // akzeptierte diese Funktion JEDE Payload klaglos: Uint8Array.slice() kürzt bei Bedarf
 // stillschweigend, TextDecoder.decode() dekodiert den (dann zu kurzen) Rest ohne Fehler, statt
 // dass ein abgeschnittener/kaputter Code als solcher erkannt wird. Wirft jetzt ein Error-Objekt
-// mit verständlicher Meldung, das die Aufrufer (importCode/gfTryDecodeMyCode) bereits fangen und
+// mit verständlicher Meldung, das die Aufrufer (parseSyncCode) bereits fangen und
 // dem Nutzer anzeigen bzw. defensiv als "ungültiger Code" behandeln.
 function decodeCompact(payload) {
   // Fehlermeldungen bewusst auf Englisch (wie encodeCompacts "Name too long." oben) - dieselbe
   // Konvention wie im Rest der Datei: der Wurf-Text selbst wird NICHT lokalisiert, sondern von den
   // Aufrufern über t().errImportFailed(err.message)/t().errGeneric(err.message) in die per
-  // currentLang gewählte Sprache eingebettet (siehe importCode/generateCode).
+  // currentLang gewählte Sprache eingebettet (siehe importCode/loadOwnCode).
   if (payload.length < 1 + BITMASK_BYTES) {
     throw new Error(`Sync code is too short (${payload.length} bytes).`);
   }
@@ -1371,130 +1627,92 @@ function decodeCompact(payload) {
   return { name, learned: decodeBitmask(bitmask) };
 }
 
-async function generateCode() {
-  const statusEl = document.getElementById('exportStatus');
-  statusEl.className = 'status-msg';
-  statusEl.textContent = '';
-  const name = document.getElementById('charName').value.trim();
-  if (!name) {
-    statusEl.className = 'status-msg error';
-    statusEl.textContent = t().errNoName;
+async function copyOutput() {
+  const out = document.getElementById('exportOutput');
+  if (!out.value) {
+    setStatus('exportStatus', 'error', t().errOwnIncomplete);
     return;
   }
-  const ids = Array.from(document.querySelectorAll('#exportList input[type=checkbox]:checked'))
-    .map(cb => parseInt(cb.dataset.id, 10));
-
+  out.select();
   try {
-    const code = encodeCompact(name, new Set(ids));
-    document.getElementById('exportOutput').value = code;
-    statusEl.className = 'status-msg ok';
-    statusEl.textContent = t().okGenerated(ids.length);
+    await navigator.clipboard.writeText(out.value);
+    setStatus('exportStatus', 'ok', t().okCopied);
   } catch (err) {
-    statusEl.className = 'status-msg error';
-    statusEl.textContent = t().errGeneric(err.message);
+    setStatus('exportStatus', 'error', t().errGeneric(err.message));
   }
 }
 
-function copyOutput() {
-  const out = document.getElementById('exportOutput');
-  if (!out.value) return;
-  out.select();
-  navigator.clipboard.writeText(out.value).then(() => {
-    const statusEl = document.getElementById('exportStatus');
-    statusEl.className = 'status-msg ok';
-    statusEl.textContent = t().okCopied;
-  });
+function setStatus(elementId, kind, text) {
+  const el = document.getElementById(elementId);
+  el.className = `status-msg ${kind}`;
+  el.textContent = text;
 }
 
-async function importCode() {
-  const statusEl = document.getElementById('importStatus');
-  const resultEl = document.getElementById('importResult');
-  statusEl.className = 'status-msg';
-  statusEl.textContent = '';
-  resultEl.innerHTML = '';
+// Liefert { name, learned } oder wirft einen Error mit anzeigbarer Meldung.
+async function parseSyncCode(raw) {
+  if (raw.startsWith('BLU:')) return decodeCompact(base64UrlToBytes(raw.slice('BLU:'.length)));
 
-  const raw = document.getElementById('importInput').value.trim();
+  if (raw.startsWith('BLU1:')) {
+    // Altes Format (gzip+JSON), weiterhin lesbar für Übergangszeit.
+    const status = JSON.parse(await gzipDecompress(base64ToBytes(raw.slice('BLU1:'.length))));
+    return {
+      name: status.CharacterName || status.characterName || '',
+      learned: new Set((status.LearnedSpellIds || status.learnedSpellIds || []).map(Number)),
+    };
+  }
 
+  throw new Error(t().errPrefix);
+}
+
+// Eigener Code aus dem Plugin: füllt Name und Spells unter "Meine Spells".
+async function loadOwnCode() {
+  const input = document.getElementById('ownCodeInput');
   try {
-    let charName, learned;
+    const { name, learned } = await parseSyncCode(input.value.trim());
+    setOwnCharacter({ name, learned });
+    input.value = '';
+    setStatus('ownCodeStatus', 'ok', t().okImported(name || t().unnamed, learned.size, SPELLS.length));
+  } catch (err) {
+    setStatus('ownCodeStatus', 'error', t().errImportFailed(err.message));
+  }
+}
 
-    if (raw.startsWith('BLU:')) {
-      const payload = base64UrlToBytes(raw.slice('BLU:'.length));
-      const decoded = decodeCompact(payload);
-      charName = decoded.name || t().unnamed;
-      learned = decoded.learned;
-    } else if (raw.startsWith('BLU1:')) {
-      // Altes Format (gzip+JSON), weiterhin lesbar für Übergangszeit.
-      const bytes = base64ToBytes(raw.slice('BLU1:'.length));
-      const json = await gzipDecompress(bytes);
-      const status = JSON.parse(json);
-      charName = status.CharacterName || status.characterName || t().unnamed;
-      learned = new Set((status.LearnedSpellIds || status.learnedSpellIds || []).map(Number));
-    } else {
-      statusEl.className = 'status-msg error';
-      statusEl.textContent = t().errPrefix;
+// Code eines Mitspielers: landet nur im Vergleich, die eigenen Spells bleiben unverändert.
+async function importCode() {
+  const input = document.getElementById('importInput');
+  try {
+    const { name, learned } = await parseSyncCode(input.value.trim());
+    if (isOwnName(name)) {
+      setStatus('importStatus', 'error', t().errIsOwnCode);
       return;
     }
 
-    statusEl.className = 'status-msg ok';
-    statusEl.textContent = t().okImported(charName, learned.size, SPELLS.length);
-
-    // Auswahl oben (Export-Panel) auf den importierten Status übernehmen,
-    // damit direkt sichtbar ist, was der importierte Spieler schon kann.
-    document.getElementById('charName').value = charName;
-    document.querySelectorAll('#exportList input[type=checkbox]').forEach(cb => {
-      cb.checked = learned.has(parseInt(cb.dataset.id, 10));
-    });
-    updateExportCount();
-
-    // Automatisch auch zur Gruppe hinzufügen/aktualisieren.
-    addOrUpdateGroupMember(charName, learned);
+    addOrUpdateGroupMember(name || t().unnamed, learned);
     renderGroup();
-
-    const missing = SPELLS.filter(sp => !learned.has(sp.id));
-    const list = document.createElement('div');
-    list.className = 'spell-list';
-    list.style.maxHeight = '320px';
-    missing.forEach(sp => {
-      const row = document.createElement('div');
-      row.className = 'spell-row';
-      row.innerHTML = `
-        <span class="spell-order">${orderLabel(sp.order)}</span>
-        <img class="spell-icon" src="${iconUrl(sp.iconId)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
-        <span class="spell-name">${spellName(sp)}</span>
-        <span class="stars">${starString(sp.stars)}</span>
-        <span class="spell-id">#${sp.id}</span>
-      `;
-      list.appendChild(row);
-    });
-    const label = document.createElement('label');
-    label.style.marginTop = '4px';
-    label.textContent = t().labelMissing(missing.length);
-    resultEl.appendChild(label);
-    resultEl.appendChild(list);
+    input.value = '';
+    setStatus('importStatus', 'ok', t().okImported(name || t().unnamed, learned.size, SPELLS.length));
   } catch (err) {
-    statusEl.className = 'status-msg error';
-    statusEl.textContent = t().errImportFailed(err.message);
+    setStatus('importStatus', 'error', t().errImportFailed(err.message));
   }
 }
 
 // --- Gruppenfinder (Phase 2 von Live-Sync) ---
 // Spricht denselben Cloudflare-Worker/dieselben Endpoints an wie das Dalamud-Plugin
 // (siehe worker/src/index.ts) - KEIN eigenes Backend, keine Parallelstruktur. Genau wie beim
-// Plugin gibt es kein separates Gruppenfinder-Profil/-Login: Sichtbarkeit setzt einen gültigen
-// BLU:-Code voraus (denselben wie oben unter "2."), aus dem Name + Spellstatus decodiert werden.
+// Plugin gibt es kein separates Gruppenfinder-Profil/-Login: Name, Welt und Spells kommen aus dem
+// Reiter "Meine Spells" (siehe getOwnCharacter).
 const WORKER_BASE_URL = 'https://blunion-livesync.skysurfer101.workers.dev';
 
 // Schalter für das Gruppen-Feature (Gruppe veröffentlichen + Gruppen durchsuchen) - Gegenstück zu
 // FeatureFlags.GroupsEnabled im Plugin und GROUPS_ENABLED im Worker. false: der Gruppen-Block im
 // Gruppenfinder ist ausgeblendet und es gehen keine Requests an /group bzw. /groups/browse. Der
 // Code bleibt vollständig erhalten; zum Reaktivieren nur hier auf true setzen. Der lokale
-// "3. Gruppenvergleich" ist davon nicht betroffen.
+// Vergleich ist davon nicht betroffen.
 const GROUPS_ENABLED = false;
 
 // Allgemeine Server-Einladung (identisch zu DISCORD_INVITE_FALLBACK_URL im Worker) - für
 // Missbrauchsmeldungen (Moderationshinweis, "Name bereits belegt").
-const DISCORD_INVITE_URL = 'https://discord.gg/u38VGpjSJK';
+const DISCORD_INVITE_URL = 'https://discord.gg/TmWekGnDf3';
 
 // Setzt einen Text plus klickbaren Discord-Link per textContent/createElement (kein innerHTML).
 function setTextWithDiscordLink(el, text) {
@@ -1546,43 +1764,19 @@ function gfProfileUrl(world, characterName) {
   return `${WORKER_BASE_URL}/profile/${encodeURIComponent(world)}/${encodeURIComponent(characterName)}`;
 }
 
-// Decodiert den aktuellen Textarea-Inhalt über DIESELBE decodeCompact-Funktion wie der normale
-// Import unter "2." (siehe Aufgabenstellung: keine neue Parsing-Logik) - liefert null bei leerem/
-// ungültigem Code statt zu werfen, damit Aufrufer (Preview/Publish/Delete) das defensiv behandeln
-// können, ohne selbst try/catch zu brauchen.
-function gfTryDecodeMyCode() {
-  const raw = document.getElementById('gfImportInput').value.trim();
-  if (!raw.startsWith('BLU:')) return null;
-  try {
-    const decoded = decodeCompact(base64UrlToBytes(raw.slice('BLU:'.length)));
-    return decoded.name ? decoded : null;
-  } catch {
-    return null;
-  }
-}
-
-// Rein lesend/lokal - aktualisiert Vorschau-Text + Publish/Update-Button-Beschriftung + Löschen-
-// Button-Aktivierung, OHNE irgendetwas an den Worker zu senden. Läuft bei jeder Änderung von
-// Code/World, nach einem erfolgreichen Publish/Delete und bei Sprachwechsel (siehe
-// applyGroupFinderTexts) - "Aktualisieren" statt "Veröffentlichen", sobald für die decodierte
-// Name+World-Kombination bereits ein Token in localStorage gefunden wird (siehe Aufgabenstellung).
+// Aktualisiert Zusammenfassung und Knöpfe von "Mein Eintrag", ohne etwas an den Worker zu senden.
+// "Aktualisieren" statt "Veröffentlichen", sobald dieser Browser ein Token für den Charakter hat.
 function gfUpdateMyEntryPreview() {
-  const decoded = gfTryDecodeMyCode();
-  const world = document.getElementById('gfWorld').value.trim();
-  const previewEl = document.getElementById('gfDecodedPreview');
-  const publishBtn = document.getElementById('btn_gfPublish');
-  const deleteBtn = document.getElementById('btn_gfDelete');
+  const { name, world, learned } = getOwnCharacter();
+  const isComplete = name !== '' && world !== '' && learned.size > 0;
+  const existingToken = name && world ? gfGetStoredToken(world, name) : null;
 
-  if (decoded && world) {
-    previewEl.textContent = t().gfDecodedAs(decoded.name);
-    const existingToken = gfGetStoredToken(world, decoded.name);
-    publishBtn.textContent = existingToken ? t().btnGfUpdate : t().btnGfPublish;
-    deleteBtn.disabled = !existingToken;
-  } else {
-    previewEl.textContent = '';
-    publishBtn.textContent = t().btnGfPublish;
-    deleteBtn.disabled = true;
-  }
+  document.getElementById('gfOwnSummary').textContent = isComplete
+    ? t().gfOwnSummaryFormat(name, world, learned.size, SPELLS.length)
+    : t().gfOwnIncomplete;
+  document.getElementById('btn_gfPublish').disabled = !isComplete;
+  document.getElementById('btn_gfPublish').textContent = existingToken ? t().btnGfUpdate : t().btnGfPublish;
+  document.getElementById('btn_gfDelete').disabled = !existingToken;
 
   // "Mein Eintrag" ist zugleich der Gruppen-Ersteller (siehe groupsGetCreator) - Chip/Button/Hinweis
   // im Gruppen-Formular sofort mitziehen.
@@ -1594,21 +1788,13 @@ async function gfPublishMyEntry() {
   statusEl.className = 'status-msg';
   statusEl.textContent = '';
 
-  const decoded = gfTryDecodeMyCode();
-  if (!decoded) {
+  const { name: characterName, world, learned } = getOwnCharacter();
+  if (!characterName || !world || learned.size === 0) {
     statusEl.className = 'status-msg error';
-    statusEl.textContent = t().gfErrNoCode;
+    statusEl.textContent = t().gfOwnIncomplete;
     return;
   }
 
-  const world = document.getElementById('gfWorld').value.trim();
-  if (!world) {
-    statusEl.className = 'status-msg error';
-    statusEl.textContent = t().gfErrNoWorld;
-    return;
-  }
-
-  const characterName = decoded.name;
   if (!isValidCharacterName(characterName)) {
     statusEl.className = 'status-msg error';
     statusEl.textContent = t().errInvalidCharName(characterName);
@@ -1625,7 +1811,7 @@ async function gfPublishMyEntry() {
   // Dieselbe reine Bitmask-Kodierung (ohne Namens-Präfixbyte) wie der Worker erwartet - siehe
   // buildBitmask-Doc weiter oben, extrahiert aus encodeCompact statt neu gebaut.
   const body = {
-    spellBitmaskBase64: bytesToBase64Url(buildBitmask(decoded.learned)),
+    spellBitmaskBase64: bytesToBase64Url(buildBitmask(learned)),
     visibility,
     availabilityTags: tags,
     note,
@@ -1670,11 +1856,9 @@ async function gfPublishMyEntry() {
 
 async function gfDeleteMyEntry() {
   const statusEl = document.getElementById('gfMyEntryStatus');
-  const decoded = gfTryDecodeMyCode();
-  const world = document.getElementById('gfWorld').value.trim();
-  if (!decoded || !world) return;
+  const { name: characterName, world } = getOwnCharacter();
+  if (!characterName || !world) return;
 
-  const characterName = decoded.name;
   const token = gfGetStoredToken(world, characterName);
   if (!token) return; // Button ist in diesem Fall ohnehin disabled, siehe gfUpdateMyEntryPreview.
 
@@ -1702,6 +1886,20 @@ async function gfDeleteMyEntry() {
     statusEl.className = 'status-msg error';
     statusEl.textContent = t().gfErrDeleteFailed(err.message);
   }
+}
+
+// Data Center der eigenen Welt vorauswählen und gleich suchen - eine eigene Wahl bleibt bestehen.
+let gfDataCenterChosenByUser = false;
+
+function gfPreselectDataCenter() {
+  const { world } = getOwnCharacter();
+  const select = document.getElementById('gfDataCenter');
+  const match = WORLDS_BY_DATA_CENTER.find(({ worlds }) => worlds.includes(world));
+  if (gfDataCenterChosenByUser || !match || select.value === match.dataCenter) return;
+
+  select.value = match.dataCenter;
+  gfBrowse();
+  groupsBrowse();
 }
 
 async function gfBrowse() {
@@ -1846,15 +2044,42 @@ function gfRenderBrowseResults(entries) {
   });
 }
 
+// Muss mit WORLD_DATA_CENTERS in worker/src/worlds.ts übereinstimmen (siehe test/worldSelect.test.js).
+const WORLDS_BY_DATA_CENTER = [
+  { dataCenter: 'Aether', region: 'NA', worlds: ['Adamantoise', 'Cactuar', 'Faerie', 'Gilgamesh', 'Jenova', 'Midgardsormr', 'Sargatanas', 'Siren'] },
+  { dataCenter: 'Crystal', region: 'NA', worlds: ['Balmung', 'Brynhildr', 'Coeurl', 'Diabolos', 'Goblin', 'Malboro', 'Mateus', 'Zalera'] },
+  { dataCenter: 'Dynamis', region: 'NA', worlds: ['Cuchulainn', 'Golem', 'Halicarnassus', 'Kraken', 'Maduin', 'Marilith', 'Rafflesia', 'Seraph'] },
+  { dataCenter: 'Primal', region: 'NA', worlds: ['Behemoth', 'Excalibur', 'Exodus', 'Famfrit', 'Hyperion', 'Lamia', 'Leviathan', 'Ultros'] },
+  { dataCenter: 'Chaos', region: 'EU', worlds: ['Cerberus', 'Louisoix', 'Moogle', 'Omega', 'Phantom', 'Ragnarok', 'Sagittarius', 'Spriggan'] },
+  { dataCenter: 'Light', region: 'EU', worlds: ['Alpha', 'Lich', 'Odin', 'Phoenix', 'Raiden', 'Shiva', 'Twintania', 'Zodiark'] },
+  { dataCenter: 'Elemental', region: 'JP', worlds: ['Aegis', 'Atomos', 'Carbuncle', 'Garuda', 'Gungnir', 'Kujata', 'Tonberry', 'Typhon'] },
+  { dataCenter: 'Gaia', region: 'JP', worlds: ['Alexander', 'Bahamut', 'Durandal', 'Fenrir', 'Ifrit', 'Ridill', 'Tiamat', 'Ultima'] },
+  { dataCenter: 'Mana', region: 'JP', worlds: ['Anima', 'Asura', 'Chocobo', 'Hades', 'Ixion', 'Masamune', 'Pandaemonium', 'Titan'] },
+  { dataCenter: 'Meteor', region: 'JP', worlds: ['Belias', 'Mandragora', 'Ramuh', 'Shinryu', 'Unicorn', 'Valefor', 'Yojimbo', 'Zeromus'] },
+  { dataCenter: 'Materia', region: 'OCE', worlds: ['Bismarck', 'Ravana', 'Sephirot', 'Sophia', 'Zurvan'] },
+];
+
+// Füllt eine Weltauswahl, nach Data Center gruppiert. Läuft auch beim Sprachwechsel - die getroffene
+// Auswahl bleibt dabei erhalten.
+function fillWorldSelect(selectId) {
+  const select = document.getElementById(selectId);
+  const selectedWorld = select.value;
+  const placeholder = new Option(t().gfDataCenterPlaceholder, '');
+  const groups = WORLDS_BY_DATA_CENTER.map(({ dataCenter, region, worlds }) => {
+    const group = document.createElement('optgroup');
+    group.label = `${dataCenter} (${region})`;
+    group.append(...worlds.map(world => new Option(world, world)));
+    return group;
+  });
+  select.replaceChildren(placeholder, ...groups);
+  select.value = selectedWorld;
+}
+
 function applyGroupFinderTexts() {
   const s = t();
-  document.getElementById('txt_h2_groupfinder').textContent = s.h2GroupFinder;
   document.getElementById('txt_gf_intro').textContent = s.gfIntro;
   setTextWithDiscordLink(document.getElementById('txt_gf_moderation_hint'), s.gfModerationHint);
   document.getElementById('txt_gf_myentry_header').textContent = s.gfMyEntryHeader;
-  document.getElementById('txt_gf_label_code').textContent = s.labelCode;
-  document.getElementById('txt_gf_label_world').textContent = s.gfLabelWorld;
-  document.getElementById('gfWorld').placeholder = s.gfWorldPlaceholder;
   document.getElementById('txt_gf_visible').textContent = s.gfVisibleLabel;
   AVAILABILITY_TAGS.forEach(tag => {
     document.getElementById(`txt_gf_tag_${tag}`).textContent = s.gfTags[tag];
@@ -1865,6 +2090,8 @@ function applyGroupFinderTexts() {
   document.getElementById('txt_gf_label_dc').textContent = s.gfLabelDataCenter;
   document.getElementById('txt_gf_dc_placeholder').textContent = s.gfDataCenterPlaceholder;
   document.getElementById('btn_gfRefresh').textContent = s.btnGfRefresh;
+  document.getElementById('btn_gfDelete').textContent = s.btnGfDelete;
+  document.getElementById('btn_gfEditOwn').textContent = s.btnGfEditOwn;
 
   // Aktualisiert Publish/Update-Button-Beschriftung + Vorschau in der neuen Sprache.
   gfUpdateMyEntryPreview();
@@ -1879,11 +2106,11 @@ function applyGroupFinderTexts() {
 // den Browser-Kontext: das Plugin kennt die eigene Party und den eigenen Live-Sync-Status direkt
 // über Dalamud-Services, die Website hat weder das eine noch das andere - Mitglieder kommen
 // stattdessen über eingefügte Sync-Codes (siehe groupsAddMemberFromCode), und "eigene fehlende
-// Spells" für die Ziel-Spell-Auswahl wird aus den oben unter "1." angehakten Checkboxen abgeleitet
+// Spells" für die Ziel-Spell-Auswahl wird aus den unter "Meine Spells" angehakten Checkboxen abgeleitet
 // (die einzige "eigener Status"-Quelle, die diese Seite überhaupt hat).
 //
-// Bewusst EIN eigener, von "3. Gruppenvergleich" (group/addOrUpdateGroupMember/renderGroup)
-// UNABHÄNGIGER Zustand (groupsMembers) - das ist eine andere Sache: "3." ist die rein lokale
+// Bewusst EIN eigener, vom Reiter "Vergleich" (group/addOrUpdateGroupMember/renderGroup)
+// UNABHÄNGIGER Zustand (groupsMembers) - das ist eine andere Sache: dort ist die rein lokale
 // Spell-Vergleichstabelle, hier geht es um die Mitgliederliste EINER zu veröffentlichenden
 // Gruppen-Listung auf dem Worker. Der "Zum Vergleich hinzufügen"-Button in der Durchsuchen-Ansicht
 // (renderGroupsBrowseResults) nutzt dagegen ganz bewusst DIESELBE addOrUpdateGroupMember()-Logik
@@ -1909,20 +2136,18 @@ function groupUrl(groupId) {
 //
 // Ersteller: Der Worker verlangt bei jedem PUT /group den Nachweis eines eigenen Profils
 // (creatorWorld/creatorCharacterName + Header X-Creator-Token, siehe verifyGroupCreator in
-// worker/src/index.ts). Auf der Website ist das "Mein Eintrag" oben: Name aus dem eigenen Code,
-// World aus dem World-Feld, Token aus localStorage (nur vorhanden, wenn dieser Browser den Eintrag
+// worker/src/index.ts). Auf der Website ist das "Mein Eintrag": Name und Welt aus "Meine Spells", Token aus localStorage (nur vorhanden, wenn dieser Browser den Eintrag
 // veröffentlicht hat). Ohne das ist Gruppen-Erstellen deaktiviert (siehe groupsGetCreator).
 const GROUPS_OWN_GROUP_STORAGE_KEY = 'blunion_livesync_owngroup';
 
-// null, wenn kein eigener Eintrag bekannt ist (kein gültiger Code, keine World oder kein Token in
+// null, wenn kein eigener Eintrag bekannt ist (kein Name, keine Welt oder kein Token in
 // localStorage) - dann kann keine Gruppe erstellt werden.
 function groupsGetCreator() {
-  const decoded = gfTryDecodeMyCode();
-  const world = document.getElementById('gfWorld').value.trim();
-  if (!decoded || !world) return null;
+  const { name: characterName, world } = getOwnCharacter();
+  if (!characterName || !world) return null;
 
-  const token = gfGetStoredToken(world, decoded.name);
-  return token ? { world, characterName: decoded.name, token } : null;
+  const token = gfGetStoredToken(world, characterName);
+  return token ? { world, characterName, token } : null;
 }
 
 function groupsIsCreator(creator, world, characterName) {
@@ -2035,7 +2260,7 @@ function renderGroupsMembers() {
   groupsUpdatePublishButtonState();
 }
 
-// Dekodiert DENSELBEN BLU:-Code wie der normale Import unter "2." bzw. "Mein Eintrag" oben (siehe
+// Dekodiert DENSELBEN BLU:-Code wie der normale Import im Vergleich (siehe
 // Aufgabenstellung: keine neue Parsing-Logik) - inkl. der Längenvalidierung in decodeCompact, die
 // bei einem abgeschnittenen/kaputten Code jetzt einen klaren Fehler wirft statt Datenmüll zu
 // liefern (siehe TEST_REPORT.md).
@@ -2119,7 +2344,7 @@ function groupsUpdateNoteCounter() {
 // "Eigene fehlende Spells" für die Ziel-Spell-Auswahl (siehe groupsRenderTargetSpellList) - die
 // Seite hat keinen eigenständigen "eigener Spielstatus"-Zustand, deshalb wird hier bewusst genau
 // die Checkbox-Auswahl aus "1. Eigenen Status exportieren" wiederverwendet (dieselbe Quelle, die
-// auch generateCode()/addOwnSelectionToGroup() für den eigenen Status nutzen).
+// auch getOwnCharacter() für den eigenen Status nutzt).
 function groupsGetOwnLearnedIds() {
   return new Set(
     Array.from(document.querySelectorAll('#exportList input[type=checkbox]:checked'))
@@ -2449,7 +2674,7 @@ function applyGroupsTexts() {
   document.getElementById('txt_groups_addMembers_header').textContent = s.groupsAddMembersHeader;
   document.getElementById('txt_groups_label_code').textContent = s.labelCode;
   document.getElementById('txt_groups_label_world').textContent = s.gfLabelWorld;
-  document.getElementById('groupMemberWorldInput').placeholder = s.gfWorldPlaceholder;
+  fillWorldSelect('groupMemberWorldInput');
   document.getElementById('btn_groupAddMember').textContent = s.btnGroupAddMember;
   document.getElementById('txt_groupMembers_empty_hint').textContent = s.groupMembersEmptyHint;
 
@@ -2484,8 +2709,10 @@ document.getElementById('groupTargetScopeMissing').addEventListener('change', gr
 document.getElementById('groupTargetScopeAll').addEventListener('change', groupsRenderTargetSpellList);
 document.getElementById('gfDataCenter').addEventListener('change', groupsBrowse);
 
-document.getElementById('gfImportInput').addEventListener('input', gfUpdateMyEntryPreview);
-document.getElementById('gfWorld').addEventListener('input', gfUpdateMyEntryPreview);
+document.getElementById('charName').addEventListener('input', onOwnCharacterChanged);
+document.getElementById('charWorld').addEventListener('change', onOwnCharacterChanged);
+window.addEventListener('hashchange', showTabFromHash);
+document.getElementById('gfDataCenter').addEventListener('change', () => { gfDataCenterChosenByUser = true; });
 document.getElementById('gfDataCenter').addEventListener('change', gfBrowse);
 
 document.getElementById('langSwitch').addEventListener('change', (e) => {
@@ -2500,6 +2727,8 @@ if (!GROUPS_ENABLED) document.getElementById('groupsSection').style.display = 'n
 document.getElementById('langSwitch').value = currentLang;
 buildList('exportList', 'filterExport');
 applyStaticTexts(); // ruft am Ende u.a. applyGroupFinderTexts() -> gfUpdateMyEntryPreview() mit auf.
+restoreOwnCharacter();
+showTabFromHash();
 </script>
 </body>
 </html>

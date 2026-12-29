@@ -277,7 +277,7 @@ function getRegionChannelName(env: Env, region: Region): string | undefined {
 
 /** Statischer Server-Invite als Fallback (siehe buildDiscordChannelLink) - IMMER klickbar, auch
  * ohne jede Region-Konfiguration. */
-const DISCORD_INVITE_FALLBACK_URL = "https://discord.gg/u38VGpjSJK";
+const DISCORD_INVITE_FALLBACK_URL = "https://discord.gg/TmWekGnDf3";
 
 interface DiscordChannelLink {
   url: string;
@@ -448,6 +448,26 @@ function resolveTtlSeconds<T extends number | undefined>(ttlHours: unknown, defa
 
   const clampedHours = Math.min(Math.max(ttlHours, TTL_HOURS_MIN), TTL_HOURS_MAX);
   return clampedHours * 3600;
+}
+
+/** Wirft bei ungültigem JSON und bei allem, was kein Objekt ist (z.B. "null") - sonst scheitert erst
+ * der spätere Feldzugriff. Aufrufer antworten mit 400. */
+async function readJsonObject<T extends object>(request: Request): Promise<T> {
+  const parsed: unknown = await request.json();
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed))
+    throw new TypeError("JSON-Body ist kein Objekt.");
+
+  return parsed as T;
+}
+
+/** false bei ungültiger Prozentkodierung (z.B. "%E0%A4%A") - decodeURIComponent würde werfen. */
+function isDecodablePath(pathname: string): boolean {
+  try {
+    decodeURIComponent(pathname);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function jsonResponse(body: unknown, status = 200): Response {
@@ -903,7 +923,7 @@ async function handlePut(
 
   let body: PutRequestBody;
   try {
-    body = await request.json();
+    body = await readJsonObject(request);
   } catch {
     return errorResponse(400, "Ungültiger oder fehlender JSON-Body.");
   }
@@ -1110,7 +1130,7 @@ async function handlePresencePost(env: Env, request: Request, world: string, cha
 
   let body: { state?: unknown };
   try {
-    body = await request.json();
+    body = await readJsonObject(request);
   } catch {
     return errorResponse(400, "Ungültiger oder fehlender JSON-Body.");
   }
@@ -1280,7 +1300,7 @@ async function handleGroupPut(env: Env, request: Request, groupId: string, ctx: 
 
   let body: PutGroupRequestBody;
   try {
-    body = await request.json();
+    body = await readJsonObject(request);
   } catch {
     return errorResponse(400, "Ungültiger oder fehlender JSON-Body.");
   }
@@ -2446,104 +2466,119 @@ function parseBrowseRecord(text: string): BrowseKvMetadata | null {
   }
 }
 
+async function routeRequest(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+  if (request.method === "OPTIONS")
+    return new Response(null, { status: 204, headers: CORS_HEADERS });
+
+  const url = new URL(request.url);
+
+  // Vor allen Routen (auch Admin), damit die Antwort überall gleich aussieht.
+  if (!isDecodablePath(url.pathname))
+    return errorResponse(400, "Ungültige Adresse.");
+
+  if (url.pathname.startsWith(ADMIN_PATH_PREFIX))
+    return handleAdminRequest(env, request, url, ctx);
+
+  if (BROWSE_PATH.test(url.pathname)) {
+    if (request.method !== "GET")
+      return errorResponse(405, `Methode "${request.method}" wird für diesen Endpoint nicht unterstützt.`);
+
+    return handleBrowse(env, request, ctx);
+  }
+
+  if (GROUPS_BROWSE_PATH.test(url.pathname)) {
+    if (request.method !== "GET")
+      return errorResponse(405, `Methode "${request.method}" wird für diesen Endpoint nicht unterstützt.`);
+
+    return handleGroupsBrowse(env, request, ctx);
+  }
+
+  if (DISCORD_INTERACTIONS_PATH.test(url.pathname)) {
+    if (request.method !== "POST")
+      return errorResponse(405, `Methode "${request.method}" wird für diesen Endpoint nicht unterstützt.`);
+
+    return handleDiscordInteractions(env, request, ctx);
+  }
+
+  const presenceMatch = url.pathname.match(PRESENCE_PATH);
+
+  if (presenceMatch) {
+    const world = decodeURIComponent(presenceMatch[1]!);
+    const characterName = decodeURIComponent(presenceMatch[2]!);
+
+    if (!isValidCharacterName(characterName))
+      return errorResponse(400, INVALID_CHARACTER_NAME_MESSAGE);
+
+    if (request.method !== "POST")
+      return errorResponse(405, `Methode "${request.method}" wird für diesen Endpoint nicht unterstützt.`);
+
+    return handlePresencePost(env, request, world, characterName);
+  }
+
+  const profileMatch = url.pathname.match(PROFILE_PATH);
+
+  if (profileMatch) {
+    // Charakternamen können Leer-/Sonderzeichen enthalten, siehe encodeURIComponent im Client.
+    const world = decodeURIComponent(profileMatch[1]!);
+    const characterName = decodeURIComponent(profileMatch[2]!);
+
+    if (world.length === 0 || characterName.length === 0)
+      return errorResponse(400, "world und characterName dürfen nicht leer sein.");
+
+    // Vor dem Methoden-Switch: gilt für GET/PUT/DELETE gleichermaßen (und vor jedem KV-Zugriff).
+    if (!isValidCharacterName(characterName))
+      return errorResponse(400, INVALID_CHARACTER_NAME_MESSAGE);
+
+    switch (request.method) {
+      case "GET":
+        return handleGet(env, request, world, characterName);
+      case "PUT":
+        return handlePut(env, request, world, characterName, ctx);
+      case "DELETE":
+        return handleDelete(env, request, world, characterName, ctx);
+      default:
+        return errorResponse(405, `Methode "${request.method}" wird für diesen Endpoint nicht unterstützt.`);
+    }
+  }
+
+  const groupMatch = url.pathname.match(GROUP_PATH);
+
+  if (groupMatch) {
+    const groupId = decodeURIComponent(groupMatch[1]!);
+
+    if (groupId.length === 0)
+      return errorResponse(400, "groupId darf nicht leer sein.");
+
+    if (!isValidGroupId(groupId))
+      return errorResponse(400, "groupId muss eine UUID sein.");
+
+    switch (request.method) {
+      case "PUT":
+        // DELETE bleibt auch bei ausgeschalteten Gruppen erlaubt (Aufräumen muss möglich sein).
+        if (!groupsEnabled(env))
+          return errorResponse(403, GROUPS_DISABLED_MESSAGE);
+
+        return handleGroupPut(env, request, groupId, ctx);
+      case "DELETE":
+        return handleGroupDelete(env, request, groupId, ctx);
+      default:
+        return errorResponse(405, `Methode "${request.method}" wird für diesen Endpoint nicht unterstützt.`);
+    }
+  }
+
+  return unknownEndpointResponse();
+}
+
 export default {
+  /** Sicherheitsnetz um routeRequest: unerwartete Fehler landen im Log, nach außen geht nur eine
+   * allgemeine Meldung. */
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
-    if (request.method === "OPTIONS")
-      return new Response(null, { status: 204, headers: CORS_HEADERS });
-
-    const url = new URL(request.url);
-
-    if (url.pathname.startsWith(ADMIN_PATH_PREFIX))
-      return handleAdminRequest(env, request, url, ctx);
-
-    if (BROWSE_PATH.test(url.pathname)) {
-      if (request.method !== "GET")
-        return errorResponse(405, `Methode "${request.method}" wird für diesen Endpoint nicht unterstützt.`);
-
-      return handleBrowse(env, request, ctx);
+    try {
+      return await routeRequest(request, env, ctx);
+    } catch (err) {
+      console.error("Unerwarteter Fehler", request.method, err);
+      return errorResponse(500, "Interner Fehler.");
     }
-
-    if (GROUPS_BROWSE_PATH.test(url.pathname)) {
-      if (request.method !== "GET")
-        return errorResponse(405, `Methode "${request.method}" wird für diesen Endpoint nicht unterstützt.`);
-
-      return handleGroupsBrowse(env, request, ctx);
-    }
-
-    if (DISCORD_INTERACTIONS_PATH.test(url.pathname)) {
-      if (request.method !== "POST")
-        return errorResponse(405, `Methode "${request.method}" wird für diesen Endpoint nicht unterstützt.`);
-
-      return handleDiscordInteractions(env, request, ctx);
-    }
-
-    const presenceMatch = url.pathname.match(PRESENCE_PATH);
-
-    if (presenceMatch) {
-      const world = decodeURIComponent(presenceMatch[1]!);
-      const characterName = decodeURIComponent(presenceMatch[2]!);
-
-      if (!isValidCharacterName(characterName))
-        return errorResponse(400, INVALID_CHARACTER_NAME_MESSAGE);
-
-      if (request.method !== "POST")
-        return errorResponse(405, `Methode "${request.method}" wird für diesen Endpoint nicht unterstützt.`);
-
-      return handlePresencePost(env, request, world, characterName);
-    }
-
-    const profileMatch = url.pathname.match(PROFILE_PATH);
-
-    if (profileMatch) {
-      // Charakternamen können Leer-/Sonderzeichen enthalten, siehe encodeURIComponent im Client.
-      const world = decodeURIComponent(profileMatch[1]!);
-      const characterName = decodeURIComponent(profileMatch[2]!);
-
-      if (world.length === 0 || characterName.length === 0)
-        return errorResponse(400, "world und characterName dürfen nicht leer sein.");
-
-      // Vor dem Methoden-Switch: gilt für GET/PUT/DELETE gleichermaßen (und vor jedem KV-Zugriff).
-      if (!isValidCharacterName(characterName))
-        return errorResponse(400, INVALID_CHARACTER_NAME_MESSAGE);
-
-      switch (request.method) {
-        case "GET":
-          return handleGet(env, request, world, characterName);
-        case "PUT":
-          return handlePut(env, request, world, characterName, ctx);
-        case "DELETE":
-          return handleDelete(env, request, world, characterName, ctx);
-        default:
-          return errorResponse(405, `Methode "${request.method}" wird für diesen Endpoint nicht unterstützt.`);
-      }
-    }
-
-    const groupMatch = url.pathname.match(GROUP_PATH);
-
-    if (groupMatch) {
-      const groupId = decodeURIComponent(groupMatch[1]!);
-
-      if (groupId.length === 0)
-        return errorResponse(400, "groupId darf nicht leer sein.");
-
-      if (!isValidGroupId(groupId))
-        return errorResponse(400, "groupId muss eine UUID sein.");
-
-      switch (request.method) {
-        case "PUT":
-          // DELETE bleibt auch bei ausgeschalteten Gruppen erlaubt (Aufräumen muss möglich sein).
-          if (!groupsEnabled(env))
-            return errorResponse(403, GROUPS_DISABLED_MESSAGE);
-
-          return handleGroupPut(env, request, groupId, ctx);
-        case "DELETE":
-          return handleGroupDelete(env, request, groupId, ctx);
-        default:
-          return errorResponse(405, `Methode "${request.method}" wird für diesen Endpoint nicht unterstützt.`);
-      }
-    }
-
-    return unknownEndpointResponse();
   },
 
   /** Cron Trigger (siehe wrangler.toml) - räumt Karten von still per TTL abgelaufenen Einträgen auf

@@ -1,7 +1,8 @@
 import { env } from "cloudflare:workers";
-import { afterEach, describe, expect, it } from "vitest";
-import {
-  buildPlayerCardEmbed, isValidCharacterName, isValidGroupId, sanitizeForDiscord, truncateForDiscord,
+import { createExecutionContext } from "cloudflare:test";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import worker, {
+  buildPlayerCardEmbed, isValidCharacterName, isValidGroupId, sanitizeForDiscord, truncateForDiscord, type Env,
 } from "../src/index";
 import { setDiscordFetchForTests } from "../src/discordWebhook";
 import { lookupCanonicalDataCenter } from "../src/worlds";
@@ -283,5 +284,35 @@ describe("A4 dataCenter allowlist, cache key and read rate limit", () => {
     const response = await callWorker(new Request(groupUrl(uniqueGroupId()), { method: "OPTIONS" }));
     expect(response.status).toBe(204);
     expect((await getProfile(KNOWN_WORLD, uniqueName("NoIp"))).status).toBe(404);
+  });
+});
+
+describe("Kaputte Anfragen", () => {
+  function send(method: string, url: string, body?: string): Promise<Response> {
+    return callWorker(new Request(url, { method, headers: { "X-Edit-Token": "x" }, ...(body === undefined ? {} : { body }) }));
+  }
+
+  it.each(["null", "[]", "1", '"text"', "{", ""])("answers 400 to the JSON body %j", async (body) => {
+    const url = profileUrl(KNOWN_WORLD, uniqueName("Kaputt"));
+    expect((await send("PUT", url, body)).status).toBe(400);
+    expect((await send("POST", url.replace("/profile/", "/presence/"), body)).status).toBe(400);
+  });
+
+  it.each(["profile/Gilgamesh/%E0%A4%A", "profile/%E0%A4%A/Alice%20Test", "group/%E0%A4%A", "presence/x/%FF", "admin/profile/x/%FF"])(
+    "answers 400 to the undecodable path %s", async (path) => {
+      const response = await send("GET", `http://example.com/${path}`);
+      expect(response.status).toBe(400);
+      expect(await response.json()).toEqual({ error: "Ungültige Adresse." });
+    });
+
+  it("hides unexpected errors behind a generic 500", async () => {
+    const brokenEnv = { ...env, BLUNION_PROFILES: { get: () => Promise.reject(new Error("geheimes Detail")) } };
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const response = await worker.fetch(
+      new Request(profileUrl(KNOWN_WORLD, uniqueName("Fehler"))), brokenEnv as unknown as Env, createExecutionContext());
+    expect(response.status).toBe(500);
+    expect(await response.json()).toEqual({ error: "Interner Fehler." });
+    expect(log).toHaveBeenCalledOnce();
+    log.mockRestore();
   });
 });

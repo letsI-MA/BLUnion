@@ -7,6 +7,11 @@ name = "blunion-livesync"
 main = "src/index.ts"
 compatibility_date = "2026-08-20"
 
+# Ältere Versionen nicht über eigene Vorschau-Adressen erreichbar machen - sie hätten sonst Zugriff
+# auf die echten Profile, ohne spätere Schutzmaßnahmen (z.B. Rate-Limits).
+workers_dev = true
+preview_urls = false
+
 # KV-Namespace für die Profil-Speicherung (siehe Datenmodell in README.md). Die "id" hier ist
 # ein Platzhalter - vor dem ersten Deploy per
 #   wrangler kv namespace create BLUNION_PROFILES

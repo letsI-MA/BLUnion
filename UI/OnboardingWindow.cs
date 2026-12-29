@@ -29,7 +29,7 @@ public sealed class OnboardingWindow : Window
         this.SizeCondition = ImGuiCond.FirstUseEver;
     }
 
-    // Checkbox immer AUS beim Öffnen (Default laut Aufgabenstellung).
+    // Checkbox beim Öffnen bewusst AUS: der Online-Status wird nur mit aktiver Zustimmung geteilt.
     public override void OnOpen() => this.sharePresence = false;
 
     public override void Draw()
@@ -75,8 +75,30 @@ public sealed class OnboardingWindow : Window
         ImGui.PopStyleColor();
     }
 
+#if DEBUG
+    private bool isPreview;
+
+    // Dev-Only ("/blunion onboarding"): nur ansehen, die Buttons schließen ohne etwas zu speichern.
+    public void OpenPreview()
+    {
+        this.isPreview = true;
+        this.IsOpen = true;
+        this.BringToFront();
+    }
+
+    public override void OnClose() => this.isPreview = false;
+#endif
+
     private void Choose(bool enableLiveSync)
     {
+#if DEBUG
+        if (this.isPreview)
+        {
+            this.IsOpen = false;
+            return;
+        }
+#endif
+
         Onboarding.ApplyChoice(this.configuration, enableLiveSync, this.sharePresence);
         this.configuration.Save();
         this.IsOpen = false;

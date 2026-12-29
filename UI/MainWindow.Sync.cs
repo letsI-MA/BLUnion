@@ -41,9 +41,6 @@ public sealed partial class MainWindow
             this.ExportAndShareOwnStatus();
 
         ImGui.Separator();
-        this.DrawImportCodeInput();
-
-        ImGui.Separator();
 
         var autoImportSyncCodes = this.configuration.AutoImportSyncCodesFromPartyChat;
         if (ImGui.Checkbox(UiStrings.Get(UiStrings.Key.AutoImportSyncCodesToggle, this.displayLanguage), ref autoImportSyncCodes))
@@ -58,41 +55,6 @@ public sealed partial class MainWindow
         }
 
         this.DrawHintText(UiStrings.Get(UiStrings.Key.AutoImportSyncCodesHint, this.displayLanguage));
-
-        ImGui.Separator();
-        this.DrawSectionHeader(UiStrings.Get(UiStrings.Key.CurrentlyLoadedPlayersHeader, this.displayLanguage));
-
-        var knownStatus = this.syncProvider.GetKnownPartyStatus();
-
-        if (knownStatus.Count == 0)
-        {
-            ImGui.TextWrapped(UiStrings.Get(UiStrings.Key.NoPlayerDataLoadedShort, this.displayLanguage));
-        }
-        else
-        {
-            string? playerToRemove = null;
-
-            foreach (var status in knownStatus)
-            {
-                var line = UiStrings.Format(
-                    UiStrings.Key.PlayerSpellCount, this.displayLanguage, status.CharacterName, status.LearnedSpellIds.Count);
-
-                if (status.IsLocalPlayer)
-                    line += UiStrings.Get(UiStrings.Key.YouSuffix, this.displayLanguage);
-
-                line += this.FormatRelativeTimestamp(status.Timestamp);
-
-                ImGui.TextUnformatted(line);
-
-                ImGui.SameLine();
-
-                if (ImGui.Button($"{UiStrings.Get(UiStrings.Key.RemoveButton, this.displayLanguage)}##{status.CharacterName}"))
-                    playerToRemove = status.CharacterName;
-            }
-
-            if (playerToRemove is not null)
-                this.syncProvider.RemovePlayer(playerToRemove);
-        }
 
         ImGui.Separator();
 #if DEBUG
@@ -212,7 +174,7 @@ public sealed partial class MainWindow
     }
 
     // Wird jeden Frame aus UiBuilder.Draw aufgerufen (siehe Plugin.cs) - NICHT aus MainWindow.Draw,
-    // das nur bei geöffnetem Fenster läuft. Veröffentlicht den eigenen Status einmal pro Plugin-Start
+    // das nur bei geöffnetem Fenster läuft. Veröffentlicht den eigenen Status einmal pro Plugin-Start und Charakterwechsel
     // in syncProvider.known, damit der eigene Charakter ohne Button-Klick dort steht. Bewusst NUR die
     // Erzeugung: kein Clipboard, kein TryAutoShareToPartyChat (configuration.AutoShareToPartyChat/lastAutoShareAt
     // bleiben unberührt) - das WANN des Teilens gehört ausschließlich dem Button-Pfad.
@@ -220,17 +182,19 @@ public sealed partial class MainWindow
     // gefüllt ist; der Code-String wird verworfen (er ist deterministisch und nicht gespeichert).
     public void TryAutoPublishOwnStatus()
     {
-        if (this.ownStatusAutoPublishDone)
-            return;
+        var localPlayerName = this.partyService.GetLocalPlayerName();
 
         try
         {
             // GetLocalPlayerName() ist genau dann null, wenn objectTable.LocalPlayer null ist.
-            if (string.IsNullOrEmpty(this.partyService.GetLocalPlayerName()))
+            if (string.IsNullOrEmpty(localPlayerName))
             {
                 this.localPlayerFirstSeenAt = null;
                 return;
             }
+
+            if (this.ownStatusAutoPublishedFor == localPlayerName)
+                return;
 
             var now = DateTimeOffset.UtcNow;
             this.localPlayerFirstSeenAt ??= now;
@@ -238,36 +202,46 @@ public sealed partial class MainWindow
                 return;
 
             // Latch VOR der Erzeugung: bei einem Fehler soll nicht jeden Frame neu versucht/geloggt werden.
-            this.ownStatusAutoPublishDone = true;
+            this.ownStatusAutoPublishedFor = localPlayerName;
             _ = this.GenerateOwnStatusCode();
-            this.log.Debug("Eigener Status wurde beim Plugin-Start automatisch veröffentlicht.");
+            this.log.Debug("Eigener Status wurde automatisch veröffentlicht.");
         }
         catch (Exception ex)
         {
-            this.ownStatusAutoPublishDone = true;
-            this.log.Warning(ex, "Automatisches Veröffentlichen des eigenen Status beim Plugin-Start fehlgeschlagen.");
+            this.ownStatusAutoPublishedFor = localPlayerName;
+            this.log.Warning(ex, "Automatisches Veröffentlichen des eigenen Status fehlgeschlagen.");
         }
     }
 
-    // Ausgelagert aus DrawSyncSection, siehe ExportAndShareOwnStatus-Doc - nutzt bewusst dasselbe
-    // importCodeBuffer-Feld, damit ein auf Home angefangener Import nicht verloren geht, wenn man
-    // zwischendurch zu Settings wechselt (oder umgekehrt).
+    // Code eines Mitspielers einfügen - auf der Übersicht (Home) und über der Party-Tabelle. Beide nutzen
+    // dasselbe importCodeBuffer-Feld, damit ein angefangener Import beim Tab-Wechsel nicht verloren geht.
     private void DrawImportCodeInput()
     {
-        ImGui.InputText(UiStrings.Get(UiStrings.Key.ImportCodeLabel, this.displayLanguage), ref this.importCodeBuffer, 4096);
+        var buttonLabel = UiStrings.Get(UiStrings.Key.ImportButton, this.displayLanguage);
+        var style = ImGui.GetStyle();
+        var buttonWidth = ImGui.CalcTextSize(buttonLabel).X + (style.FramePadding.X * 2);
 
-        if (ImGui.Button(UiStrings.Get(UiStrings.Key.ImportButton, this.displayLanguage)))
+        ImGui.SetNextItemWidth(-(buttonWidth + style.ItemSpacing.X));
+        ImGui.InputTextWithHint(
+            "##ImportCode", UiStrings.Get(UiStrings.Key.ImportCodeLabel, this.displayLanguage) + " (BLU:...)", ref this.importCodeBuffer, 4096);
+        ImGui.SameLine();
+
+        ImGui.BeginDisabled(string.IsNullOrWhiteSpace(this.importCodeBuffer));
+        var importClicked = ImGui.Button(buttonLabel);
+        ImGui.EndDisabled();
+
+        if (!importClicked)
+            return;
+
+        try
         {
-            try
-            {
-                this.syncProvider.ImportCode(this.importCodeBuffer);
-                this.ClearMessage();
-                this.importCodeBuffer = string.Empty;
-            }
-            catch (Exception ex)
-            {
-                this.SetErrorMessage(UiStrings.Format(UiStrings.Key.ImportFailed, this.displayLanguage, ex.Message));
-            }
+            this.syncProvider.ImportCode(this.importCodeBuffer.Trim());
+            this.ClearMessage();
+            this.importCodeBuffer = string.Empty;
+        }
+        catch (Exception ex)
+        {
+            this.SetErrorMessage(UiStrings.Format(UiStrings.Key.ImportFailed, this.displayLanguage, ex.Message));
         }
     }
 

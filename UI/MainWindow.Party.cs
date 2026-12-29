@@ -10,6 +10,11 @@ public sealed partial class MainWindow
     {
         this.DrawLastMessage();
 
+        this.DrawSectionHeader(UiStrings.Get(UiStrings.Key.PartyOverviewHeader, this.displayLanguage));
+        this.DrawImportCodeInput();
+        DrawSectionGap();
+
+        // Nach dem Eingabefeld, damit ein eben importierter Spieler sofort erscheint.
         var partyStatus = this.syncProvider.GetKnownPartyStatus();
 
         if (partyStatus.Count == 0)
@@ -22,14 +27,10 @@ public sealed partial class MainWindow
 
         var totalSpellCount = this.spellDataService.Spells.Count;
 
-        this.DrawSectionHeader(UiStrings.Get(UiStrings.Key.PartyOverviewHeader, this.displayLanguage));
-        ImGui.Separator();
-        DrawSectionGap();
-
         const ImGuiTableFlags tableFlags =
             ImGuiTableFlags.Borders | ImGuiTableFlags.RowBg | ImGuiTableFlags.SizingStretchProp | ImGuiTableFlags.ScrollY;
 
-        if (ImGui.BeginTable("PartyOverviewTable", 3, tableFlags, new System.Numerics.Vector2(0, ScrollingTableHeight)))
+        if (ImGui.BeginTable("PartyOverviewTable", 4, tableFlags, new System.Numerics.Vector2(0, ScrollingTableHeight)))
         {
             ImGui.TableSetupColumn(UiStrings.Get(UiStrings.Key.ColumnPlayer, this.displayLanguage));
             ImGui.TableSetupColumn(UiStrings.Get(UiStrings.Key.ColumnProgress, this.displayLanguage), ImGuiTableColumnFlags.WidthFixed, 100);
@@ -37,6 +38,8 @@ public sealed partial class MainWindow
             // DrawComparisonTab/DrawSpellbookTab) - der Zellentext "X fehlend" ist als kompaktes
             // Badge bereits selbsterklärend, siehe Aufgabenstellung.
             ImGui.TableSetupColumn("", ImGuiTableColumnFlags.WidthFixed, 90);
+            // Entfernen-Knopf, nur bei von Hand hinzugefügten Einträgen.
+            ImGui.TableSetupColumn("", ImGuiTableColumnFlags.WidthFixed, 24);
             ImGui.TableSetupScrollFreeze(0, 1);
             ImGui.TableHeadersRow();
 
@@ -46,6 +49,12 @@ public sealed partial class MainWindow
             ImGui.EndTable();
         }
     }
+
+    // Zählt trotzdem im Vergleich mit - viele wechseln zwischendurch nur kurz den Job.
+    private string AppendOtherJobSuffix(string text, string characterName) =>
+        this.partyRosterTracker.IsOnOtherJob(characterName)
+            ? text + UiStrings.Get(UiStrings.Key.OtherJobSuffix, this.displayLanguage)
+            : text;
 
     // "allSpellIds minus LearnedSpellIds" direkt hier berechnet (siehe Aufgabenstellung: keine neue
     // Service-Methode nötig, PlayerSpellStatus.LearnedSpellIds ist bereits Teil von
@@ -61,13 +70,21 @@ public sealed partial class MainWindow
         var name = status.CharacterName;
         if (status.IsLocalPlayer)
             name += UiStrings.Get(UiStrings.Key.YouSuffix, this.displayLanguage);
+        if (status.IsManual)
+            name += UiStrings.Get(UiStrings.Key.ManualEntrySuffix, this.displayLanguage);
+        name = this.AppendOtherJobSuffix(name, status.CharacterName);
 
         ImGui.TableNextRow();
 
         ImGui.TableSetColumnIndex(0);
         // SpanFullWidth: die gesamte Zeile (nicht nur das Namens-Label) ist klickbar, siehe
         // Aufgabenstellung "Der Badge/die Zeile ist ... aufklappbar".
-        var expanded = ImGui.TreeNodeEx($"{name}##PartyOverviewNode{status.CharacterName}", ImGuiTreeNodeFlags.SpanFullWidth);
+        // "###": die Zeile bleibt aufgeklappt, auch wenn sich der Zusatz hinter dem Namen ändert.
+        var expanded = ImGui.TreeNodeEx(
+            $"{name}###PartyOverviewNode{status.CharacterName}",
+            ImGuiTreeNodeFlags.SpanFullWidth | ImGuiTreeNodeFlags.AllowItemOverlap);
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip(name + this.FormatRelativeTimestamp(status.Timestamp));
 
         ImGui.TableSetColumnIndex(1);
         ImGui.TextUnformatted(UiStrings.Format(
@@ -76,6 +93,20 @@ public sealed partial class MainWindow
         ImGui.TableSetColumnIndex(2);
         ImGui.TextUnformatted(UiStrings.Format(
             UiStrings.Key.PartyOverviewMissingCountFormat, this.displayLanguage, missingSpells.Count));
+
+        if (status.IsManual)
+        {
+            ImGui.TableSetColumnIndex(3);
+            ImGui.PushStyleColor(ImGuiCol.Button, new System.Numerics.Vector4(0.75f, 0.2f, 0.2f, 0.45f));
+            ImGui.PushStyleColor(ImGuiCol.ButtonHovered, new System.Numerics.Vector4(0.8f, 0.22f, 0.22f, 0.7f));
+            ImGui.PushStyleColor(ImGuiCol.ButtonActive, new System.Numerics.Vector4(0.85f, 0.25f, 0.25f, 0.9f));
+            var removeClicked = ImGui.SmallButton($"X##PartyOverviewRemove{status.CharacterName}");
+            ImGui.PopStyleColor(3);
+            if (removeClicked)
+                this.syncProvider.RemovePlayer(status.CharacterName);
+            if (ImGui.IsItemHovered())
+                ImGui.SetTooltip(UiStrings.Get(UiStrings.Key.RemoveButton, this.displayLanguage));
+        }
 
         if (!expanded)
             return;

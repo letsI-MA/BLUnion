@@ -20,6 +20,7 @@ public sealed class Plugin : IDalamudPlugin
     private readonly IDalamudPluginInterface pluginInterface;
     private readonly ICommandManager commandManager;
     private readonly IFramework framework;
+    private readonly IPluginLog log;
     private readonly WindowSystem windowSystem = new("BLUnion");
 
     private readonly PartyService partyService;
@@ -27,6 +28,7 @@ public sealed class Plugin : IDalamudPlugin
     private readonly ComparisonService comparisonService;
     private readonly LocalSpellUnlockService localSpellUnlockService;
     private readonly ManualCodeSyncProvider syncProvider;
+    private readonly PartyRosterTracker partyRosterTracker;
     private readonly Configuration configuration;
     private readonly LiveSyncService liveSyncService;
 
@@ -53,6 +55,7 @@ public sealed class Plugin : IDalamudPlugin
         this.pluginInterface = pluginInterface;
         this.commandManager = commandManager;
         this.framework = framework;
+        this.log = log;
 
         ECommonsMain.Init(pluginInterface, this);
 
@@ -61,6 +64,7 @@ public sealed class Plugin : IDalamudPlugin
         this.comparisonService = new ComparisonService();
         this.localSpellUnlockService = new LocalSpellUnlockService(log, dataManager, unlockState, objectTable);
         this.syncProvider = new ManualCodeSyncProvider(this.spellDataService);
+        this.partyRosterTracker = new PartyRosterTracker(this.syncProvider);
 
         this.configuration = this.pluginInterface.GetPluginConfig() as Configuration ?? new Configuration();
         this.configuration.Initialize(this.pluginInterface);
@@ -95,6 +99,7 @@ public sealed class Plugin : IDalamudPlugin
             this.comparisonService,
             this.localSpellUnlockService,
             this.syncProvider,
+            this.partyRosterTracker,
             this.configuration,
             this.liveSyncService,
             textureProvider,
@@ -131,10 +136,23 @@ public sealed class Plugin : IDalamudPlugin
             return;
 
         this.lastLiveSyncTickAt = now;
+        this.partyRosterTracker.Update(this.partyService.GetLocalPlayerName(), this.partyService.GetPartyMembers(), now);
         this.liveSyncService.Tick(this.mainWindow.IsOpen);
     }
 
-    private void OnCommand(string command, string args) => this.OpenMainWindow();
+    private void OnCommand(string command, string args)
+    {
+#if DEBUG
+        this.log.Information($"Befehl {command} mit \"{args}\"");
+        if (args.Trim().Equals("onboarding", StringComparison.OrdinalIgnoreCase))
+        {
+            this.onboardingWindow.OpenPreview();
+            return;
+        }
+#endif
+
+        this.OpenMainWindow();
+    }
 
     // Beim Öffnen die Abfrage beim ersten Start zeigen, solange noch keine Entscheidung getroffen wurde.
     private void OpenMainWindow()

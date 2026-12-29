@@ -343,6 +343,7 @@ public sealed partial class MainWindow
                         CharacterName = entry.CharacterName,
                         LearnedSpellIds = entry.LearnedSpellIds,
                         IsLocalPlayer = false,
+                        IsManual = true,
                         World = entry.World,
                     };
 
@@ -980,6 +981,7 @@ public sealed partial class MainWindow
                     CharacterName = member.CharacterName,
                     LearnedSpellIds = member.LearnedSpellIds!,
                     IsLocalPlayer = false,
+                    IsManual = true,
                     World = member.World,
                 };
 

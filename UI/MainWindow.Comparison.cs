@@ -96,7 +96,7 @@ public sealed partial class MainWindow
                 {
                     ImGui.BeginTooltip();
                     ImGui.TextUnformatted(UiStrings.Format(
-                        UiStrings.Key.TooltipMissingFor, this.displayLanguage, string.Join(", ", entry.PlayersMissingIt)));
+                        UiStrings.Key.TooltipMissingFor, this.displayLanguage, string.Join(", ", entry.PlayersMissingIt.Select(name => this.AppendOtherJobSuffix(name, name)))));
 
                     if (sources.Count > 0)
                         this.DrawSourcesHeader();

@@ -6,7 +6,7 @@ using Lumina.Excel.Sheets;
 
 namespace BLUnion.Services;
 
-public sealed record PartyMemberInfo(string Name, string World, uint ObjectId, bool IsBlueMage, byte Level);
+public sealed record PartyMemberInfo(string Name, string World, uint ObjectId, bool IsBlueMage, byte Level, bool IsJobKnown = true);
 
 public sealed class PartyService
 {
@@ -84,7 +84,7 @@ public sealed class PartyService
             if (jobId == 0)
                 jobId = ResolveClassJobId(jobId, name, world, socialListJobIds ??= this.ReadSocialListJobIds());
 
-            result.Add(new PartyMemberInfo(name, world, member.EntityId, jobId == BlueMageClassJobId, member.Level));
+            result.Add(new PartyMemberInfo(name, world, member.EntityId, jobId == BlueMageClassJobId, member.Level, jobId != 0));
         }
 
         return result;
@@ -147,7 +147,8 @@ public sealed class PartyService
                 this.GetWorldName(member->HomeWorld),
                 member->EntityId,
                 member->ClassJobId == BlueMageClassJobId,
-                member->Level));
+                member->Level,
+                member->ClassJobId != 0));
         }
 
         return result;

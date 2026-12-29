@@ -94,12 +94,11 @@ public sealed partial class MainWindow
         this.DrawSyncQuickActionsCard();
     }
 
-    // Export/Import sind seit Phase 8 hinter Settings -> "Erweitert: Sync" versteckt (siehe
-    // DrawSyncSection in MainWindow.Sync.cs), aber für alle ohne aktiviertes Live-Sync der einzige
+    // Der Export liegt sonst nur hinter Settings -> "Erweitert: Sync" (siehe DrawSyncSection in
+    // MainWindow.Sync.cs), der Import in der Party-Übersicht - Codes sind aber für alle ohne aktiviertes Live-Sync der einzige
     // Weg, überhaupt Party-Daten zu bekommen - deshalb hier zusätzlich direkt erreichbar, UNABHÄNGIG
     // vom Empty-State/Populated-State-Zweig oben (siehe Aufrufstelle in DrawHomeTab). Nutzt bewusst
-    // dieselben ausgelagerten Methoden wie DrawSyncSection (ExportAndShareOwnStatus/
-    // DrawImportCodeInput) statt die Logik zu duplizieren.
+    // dieselben Methoden wie dort (ExportAndShareOwnStatus/DrawImportCodeInput) statt die Logik zu duplizieren.
     private void DrawSyncQuickActionsCard()
     {
         this.DrawLastMessage();

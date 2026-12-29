@@ -512,7 +512,7 @@ public sealed class LiveSyncService : IDisposable
                         World = member.World,
                     };
 
-                    this.syncProvider.PublishLocalStatus(status);
+                    this.syncProvider.PublishPartyMemberStatus(status);
                 }
                 catch (Exception exMember)
                 {

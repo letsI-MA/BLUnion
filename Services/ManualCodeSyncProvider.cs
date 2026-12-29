@@ -36,6 +36,17 @@ public sealed class ManualCodeSyncProvider
             this.known[localStatus.CharacterName] = localStatus;
     }
 
+    // Automatisch geladenes Party-Mitglied (Live-Sync): neue Daten, "von Hand hinzugefügt" bleibt erhalten.
+    public void PublishPartyMemberStatus(PlayerSpellStatus status)
+    {
+        lock (this.knownLock)
+            this.known[status.CharacterName] = status with { IsManual = this.IsKnownManual(status.CharacterName) };
+    }
+
+    // Nur mit gehaltenem knownLock aufrufen.
+    private bool IsKnownManual(string characterName) =>
+        this.known.TryGetValue(characterName, out var existing) && existing.IsManual;
+
     public void RemovePlayer(string characterName)
     {
         lock (this.knownLock)
@@ -62,12 +73,12 @@ public sealed class ManualCodeSyncProvider
         return CurrentPrefix + ToBase64Url(payload);
     }
 
-    public void ImportCode(string code) => this.TryImportCode(code, _ => true, out _);
+    public void ImportCode(string code) => this.TryImportCode(code, _ => true, out _, isManual: true);
 
     // Wie ImportCode, übernimmt den Eintrag aber nur, wenn acceptCharacterName den im Code
     // enthaltenen Namen akzeptiert (siehe ChatAutoImportFilter.EvaluateCodeName). characterName ist
     // auch bei false gesetzt, damit der Aufrufer die Ablehnung protokollieren kann.
-    public bool TryImportCode(string code, Func<string, bool> acceptCharacterName, out string characterName)
+    public bool TryImportCode(string code, Func<string, bool> acceptCharacterName, out string characterName, bool isManual = false)
     {
         PlayerSpellStatus status;
 
@@ -83,7 +94,14 @@ public sealed class ManualCodeSyncProvider
             return false;
 
         lock (this.knownLock)
-            this.known[status.CharacterName] = status with { IsLocalPlayer = false };
+        {
+            this.known[status.CharacterName] = status with
+            {
+                IsLocalPlayer = false,
+                IsManual = isManual || this.IsKnownManual(status.CharacterName),
+            };
+        }
+
         return true;
     }
 

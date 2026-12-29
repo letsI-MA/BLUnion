@@ -61,9 +61,9 @@ public static class UiStrings
         ImportCodeLabel,
         ImportButton,
         ImportFailed,
-        CurrentlyLoadedPlayersHeader,
         NoPlayerDataLoadedShort,
-        PlayerSpellCount,
+        ManualEntrySuffix,
+        OtherJobSuffix,
         YouSuffix,
         PlayerLastUpdatedJustNow,
         PlayerLastUpdatedMinutesAgoFormat,
@@ -482,17 +482,13 @@ public static class UiStrings
         [Key.NoPlayerDataLoaded] = new()
         {
             [DisplayLanguage.German] =
-                "Noch keine Spielerdaten geladen. Gehe zum '{0}'-Tab, um deinen eigenen Status zu " +
-                "ermitteln und Codes von Mitspielern zu importieren.",
+                "Noch keine Spielerdaten geladen. Füge unter Party > Übersicht den Code eines Mitspielers ein oder aktiviere Live-Sync im Tab '{0}'.",
             [DisplayLanguage.English] =
-                "No player data loaded yet. Go to the '{0}' tab to determine your own status and " +
-                "import codes from party members.",
+                "No player data loaded yet. Paste a party member's code under Party > Overview, or enable Live-Sync in the '{0}' tab.",
             [DisplayLanguage.French] =
-                "Aucune donnée de joueur chargée pour l'instant. Va dans l'onglet « {0} » pour " +
-                "déterminer ton propre statut et importer les codes de tes coéquipiers.",
+                "Aucune donnée de joueur chargée pour l'instant. Colle le code d'un coéquipier sous Groupe > Aperçu, ou active la synchro en direct dans l'onglet « {0} ».",
             [DisplayLanguage.Japanese] =
-                "まだプレイヤーデータが読み込まれていません。「{0}」タブで自分の状況を確認し、" +
-                "パーティメンバーのコードをインポートしてください。",
+                "まだプレイヤーデータが読み込まれていません。「パーティ > 概要」でパーティメンバーのコードを貼り付けるか、「{0}」タブでライブ同期を有効にしてください。",
         },
         [Key.CommonlyMissingHeader] = new()
         {
@@ -612,17 +608,13 @@ public static class UiStrings
         [Key.SyncIntro] = new()
         {
             [DisplayLanguage.German] =
-                "Sync-Option A (MVP): Exportiere deinen eigenen Status als Code und teile ihn z.B. " +
-                "über Discord. Mitspieler importieren ihn hier.",
+                "Exportiere deinen Status als Code und teile ihn z.B. über Discord. Codes von Mitspielern fügst du unter Party > Übersicht ein.",
             [DisplayLanguage.English] =
-                "Sync option A (MVP): export your own status as a code and share it, e.g. via " +
-                "Discord. Party members import it here.",
+                "Export your status as a code and share it, e.g. via Discord. Paste codes from party members under Party > Overview.",
             [DisplayLanguage.French] =
-                "Option de synchro A (MVP) : exporte ton propre statut sous forme de code et " +
-                "partage-le, p. ex. via Discord. Les coéquipiers l'importent ici.",
+                "Exporte ton statut sous forme de code et partage-le, p. ex. via Discord. Colle les codes de tes coéquipiers sous Groupe > Aperçu.",
             [DisplayLanguage.Japanese] =
-                "同期方式A (MVP): 自分の状況をコードとしてエクスポートし、Discordなどで共有します。" +
-                "パーティメンバーはここでインポートします。",
+                "自分の状況をコードとして書き出し、Discordなどで共有できます。パーティメンバーのコードは「パーティ > 概要」に貼り付けてください。",
         },
         [Key.DetermineAndExportButton] = new()
         {
@@ -673,13 +665,6 @@ public static class UiStrings
             [DisplayLanguage.French] = "Échec de l'import : {0}",
             [DisplayLanguage.Japanese] = "インポートに失敗しました: {0}",
         },
-        [Key.CurrentlyLoadedPlayersHeader] = new()
-        {
-            [DisplayLanguage.German] = "Aktuell geladene Spieler:",
-            [DisplayLanguage.English] = "Currently loaded players:",
-            [DisplayLanguage.French] = "Joueurs actuellement chargés :",
-            [DisplayLanguage.Japanese] = "現在読み込まれているプレイヤー:",
-        },
         [Key.NoPlayerDataLoadedShort] = new()
         {
             [DisplayLanguage.German] = "Noch keine Spielerdaten geladen.",
@@ -687,12 +672,19 @@ public static class UiStrings
             [DisplayLanguage.French] = "Aucune donnée de joueur chargée pour l'instant.",
             [DisplayLanguage.Japanese] = "まだプレイヤーデータが読み込まれていません。",
         },
-        [Key.PlayerSpellCount] = new()
+        [Key.ManualEntrySuffix] = new()
         {
-            [DisplayLanguage.German] = "{0} ({1} Spells)",
-            [DisplayLanguage.English] = "{0} ({1} spells)",
-            [DisplayLanguage.French] = "{0} ({1} sorts)",
-            [DisplayLanguage.Japanese] = "{0} ({1}スペル)",
+            [DisplayLanguage.German] = " (manuell)",
+            [DisplayLanguage.English] = " (manual)",
+            [DisplayLanguage.French] = " (manuel)",
+            [DisplayLanguage.Japanese] = " (手動)",
+        },
+        [Key.OtherJobSuffix] = new()
+        {
+            [DisplayLanguage.German] = " (aktuell falscher Job)",
+            [DisplayLanguage.English] = " (currently on another job)",
+            [DisplayLanguage.French] = " (actuellement sur un autre job)",
+            [DisplayLanguage.Japanese] = " (現在は別のジョブ)",
         },
         [Key.YouSuffix] = new()
         {
@@ -1785,13 +1777,13 @@ public static class UiStrings
         [Key.LiveSyncPushNameTaken] = new()
         {
             [DisplayLanguage.German] =
-                "Für diesen Charakter existiert bereits ein Profil. Wenn das nicht deins ist, melde dich im Discord.",
+                "Für diesen Charakter existiert bereits ein Profil. Gehört es nicht dir, oder hast du das Plugin neu eingerichtet? Melde dich im Discord.",
             [DisplayLanguage.English] =
-                "A profile already exists for this character. If it isn't yours, please let us know on Discord.",
+                "A profile already exists for this character. Not yours, or did you set up the plugin from scratch? Let us know on Discord.",
             [DisplayLanguage.French] =
-                "Un profil existe déjà pour ce personnage. S'il n'est pas à toi, signale-le sur Discord.",
+                "Un profil existe déjà pour ce personnage. Il n'est pas à toi, ou tu as réinstallé le plugin de zéro ? Contacte-nous sur Discord.",
             [DisplayLanguage.Japanese] =
-                "このキャラクターのプロフィールは既に存在します。あなたのものでない場合は、Discordでお知らせください。",
+                "このキャラクターのプロフィールは既に存在します。自分のものでない場合や、プラグインを初期状態から設定し直した場合は、Discordでお知らせください。",
         },
         [Key.LearningPlanSummaryFormat] = new()
         {
@@ -2010,10 +2002,10 @@ public static class UiStrings
         },
         [Key.OnboardingLiveSyncDataText] = new()
         {
-            [DisplayLanguage.German] = "Live-Sync speichert auf dem BLUnion-Server: Charaktername, World und gelernte Spells. Öffentlich sichtbar ist das nur, wenn du deinen Eintrag selbst im Group Finder listest.",
-            [DisplayLanguage.English] = "Live Sync stores on the BLUnion server: character name, world, and learned spells. It is only publicly visible if you list your entry in the Group Finder yourself.",
-            [DisplayLanguage.French] = "Live-Sync enregistre sur le serveur BLUnion : nom du personnage, monde et sorts appris. Ce n'est visible publiquement que si tu inscris toi-même ton entrée dans le Group Finder.",
-            [DisplayLanguage.Japanese] = "ライブ同期ではBLUnionサーバーにキャラクター名、ワールド、習得済みスペルを保存します。グループファインダーに自分で掲載した場合のみ公開されます。",
+            [DisplayLanguage.German] = "Live-Sync speichert auf dem BLUnion-Server: Charaktername, World und gelernte Spells. Wer Name und World kennt, kann das abrufen. Im Group Finder erscheinst du nur, wenn du dich selbst listest.",
+            [DisplayLanguage.English] = "Live Sync stores on the BLUnion server: character name, world, and learned spells. Anyone who knows your name and world can look this up. You only appear in the Group Finder if you list yourself.",
+            [DisplayLanguage.French] = "Live-Sync enregistre sur le serveur BLUnion : nom du personnage, monde et sorts appris. Toute personne connaissant ton nom et ton monde peut consulter ces données. Tu n'apparais dans le Group Finder que si tu t'y inscris toi-même.",
+            [DisplayLanguage.Japanese] = "ライブ同期ではBLUnionサーバーにキャラクター名、ワールド、習得済みスペルを保存します。名前とワールドを知っている人は、この情報を参照できます。グループファインダーには、自分で掲載した場合のみ表示されます。",
         },
         [Key.OnboardingManualText] = new()
         {

@@ -31,6 +31,7 @@ public static class DevTestFixtures
             CharacterName = characterName,
             LearnedSpellIds = learnedIds,
             IsLocalPlayer = false,
+            IsManual = true,
         };
     }
 }

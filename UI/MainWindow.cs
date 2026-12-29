@@ -29,6 +29,7 @@ namespace BLUnion.UI;
 public sealed partial class MainWindow : Window, IDisposable
 {
     private readonly PartyService partyService;
+    private readonly PartyRosterTracker partyRosterTracker;
     private readonly SpellDataService spellDataService;
 
     private readonly GameTextService gameTextService;
@@ -116,7 +117,7 @@ public sealed partial class MainWindow : Window, IDisposable
 
     // Einmal-Latch für TryAutoPublishOwnStatus (nur Speicher, nicht persistiert) - unabhängig von
     // configuration.AutoShareToPartyChat/lastAutoShareAt oben, die nur das Teilen per Button betreffen.
-    private bool ownStatusAutoPublishDone;
+    private string? ownStatusAutoPublishedFor;
 
     private DateTimeOffset? localPlayerFirstSeenAt;
 
@@ -270,6 +271,7 @@ public sealed partial class MainWindow : Window, IDisposable
         ComparisonService comparisonService,
         LocalSpellUnlockService localSpellUnlockService,
         ManualCodeSyncProvider syncProvider,
+        PartyRosterTracker partyRosterTracker,
         Configuration configuration,
         LiveSyncService liveSyncService,
         ITextureProvider textureProvider,
@@ -285,6 +287,7 @@ public sealed partial class MainWindow : Window, IDisposable
         this.comparisonService = comparisonService;
         this.localSpellUnlockService = localSpellUnlockService;
         this.syncProvider = syncProvider;
+        this.partyRosterTracker = partyRosterTracker;
         this.configuration = configuration;
         this.liveSyncService = liveSyncService;
         this.textureProvider = textureProvider;
